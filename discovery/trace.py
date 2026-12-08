@@ -26,6 +26,8 @@ class Tracer:
         self.transcript_path = self.run_dir / "transcript.jsonl"
         self.pricing = pricing
         self.events: list[dict] = []
+        if self.path.exists():  # a resumed run: totals cover the whole run, not just this session
+            self.events = [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
     def event(self, step: str, kind: EventKind, **fields) -> None:
         ev = {"ts": time.time(), "run_id": self.run_id, "step": step, "kind": kind, **fields}

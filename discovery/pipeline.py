@@ -13,11 +13,16 @@ priced, and tool arguments are validated (subAPI doesn't validate them)."""
 from __future__ import annotations
 
 import json
+import sqlite3
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TypedDict
 
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command
 
 from discovery.config import Settings
 from discovery.context import check_bundle_size, estimate_tokens, trim_tool_results
@@ -31,6 +36,12 @@ from discovery.trace import Tracer, load_pricing
 
 
 class EngagementState(TypedDict, total=False):
+    bundle_dir: str
+    auto_approve: bool
+    spent_usd: float
+    model_calls: int
+    review: str | None
+    stopped_reason: str | None
     known: list[KnownItem]
     proposed_known: list[KnownItem]
     unknown: list[UnknownItem]
@@ -151,11 +162,11 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
     g.add_conditional_edges("agent", after_agent, ["tools", "finalize", END])
     g.add_conditional_edges("tools", after_tools, ["agent", "finalize"])
     g.add_edge("finalize", END)
-    return g.compile()
+    return g.compile(checkpointer=False)  # research restarts whole on resume; it keeps no saved state
 
 
 def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], tracer: Tracer, max_steps: int,
-                           counter: _Counter, context_tokens: int = 24_000):
+                           counter: _Counter, context_tokens: int = 24_000, checkpointer: Any = None):
     research_graph = build_research_graph(llm, tools, tracer, max_steps, counter, context_tokens)
 
     def research(s: EngagementState) -> EngagementState:
@@ -195,31 +206,110 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
     for a, b in zip(order, order[1:]):
         g.add_edge(a, b)
     g.add_edge(order[-1], END)
-    return g.compile()
+    return g.compile(checkpointer=checkpointer)
 
 
-def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None) -> RunResult:
-    started = time.perf_counter()
+# Our own types stored in saved state; anything else in a checkpoint is refused when it is loaded.
+SAVED_TYPES = [("discovery.schemas", n) for n in
+               ("KnownItem", "UnknownItem", "Finding", "Option", "Citation", "Proposal", "ProposalSection")]
+
+
+class RunNotFound(Exception):
+    def __init__(self, run_id: str):
+        super().__init__(f"no saved run '{run_id}' (look in the runs folder for the id)")
+        self.run_id = run_id
+
+
+@contextmanager
+def open_checkpointer(runs_dir: Path):
+    """SQLite store for every run's saved state, one row set per run id (thread). One connection per
+    run, WAL mode and a lock timeout, so two runs at once (the web UI) don't block each other."""
+    Path(runs_dir).mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(Path(runs_dir) / "checkpoints.sqlite"), check_same_thread=False, timeout=30)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        yield SqliteSaver(conn, serde=JsonPlusSerializer(allowed_msgpack_modules=SAVED_TYPES))
+    finally:
+        conn.close()
+
+
+def _new_run_id(runs_dir: Path, bundle_name: str) -> str:
+    base = f"{time.strftime('%Y%m%d-%H%M%S')}-{bundle_name}"
+    run_id, n = base, 1
+    while (Path(runs_dir) / run_id).exists():  # never reuse a run id: it is also the saved state's key
+        n += 1
+        run_id = f"{base}-{n}"
+    return run_id
+
+
+def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None, *, auto_approve: bool = False) -> RunResult:
     bundle = load_bundle(Path(bundle_dir))  # BundleError before any run folder is created
     check_bundle_size(bundle, settings.max_bundle_tokens)
-    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{bundle.name}"
+    run_id = _new_run_id(settings.runs_dir, bundle.name)
+    first = {"bundle_dir": str(Path(bundle_dir).resolve()), "auto_approve": auto_approve,
+             "notes": [f"input warning: {w}" for w in bundle.warnings]}
+    return _drive(run_id, bundle, settings, llm, first)
+
+
+def _saved_values(settings: Settings, run_id: str) -> dict:
+    with open_checkpointer(settings.runs_dir) as saver:
+        saved = saver.get_tuple({"configurable": {"thread_id": run_id}})
+    if saved is None:
+        raise RunNotFound(run_id)
+    return saved.checkpoint["channel_values"]
+
+
+def resume_engagement(run_id: str, settings: Settings, llm: Any = None, *, auto_approve: bool = False,
+                      decision: Any = None, max_cost: float | None = None,
+                      max_calls: int | None = None) -> RunResult:
+    """Carry on a saved run from its last finished stage: after a crash, a cap, or a review pause."""
+    values = _saved_values(settings, run_id)
+    bundle = load_bundle(Path(values["bundle_dir"]))
+    run_dir = Path(settings.runs_dir) / run_id
+    if "report" in values and (run_dir / "report.md").exists():
+        return _result(run_id, bundle, values, Tracer(run_dir, load_pricing()), steps=0, latency_ms=0,
+                       already_finished=True)
+    graph_input = Command(resume=decision) if decision is not None else None
+    update = {"auto_approve": True} if auto_approve else {}
+    return _drive(run_id, bundle, settings, llm, graph_input, update=update)
+
+
+def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_input: Any, *,
+           update: dict | None = None) -> RunResult:
+    started = time.perf_counter()
     run_dir = Path(settings.runs_dir) / run_id
     tracer = Tracer(run_dir, load_pricing())
     llm = llm or LLMClient(settings, tracer)
     counter = _Counter()
-    graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings, tracer), tracer, settings.max_research_steps,
-                                   counter, settings.research_context_tokens)
-    state = graph.invoke({"notes": [f"input warning: {w}" for w in bundle.warnings]})
+    config = {"configurable": {"thread_id": run_id}}
+    with open_checkpointer(settings.runs_dir) as saver:
+        graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings, tracer), tracer,
+                                       settings.max_research_steps, counter, settings.research_context_tokens,
+                                       checkpointer=saver)
+        if update:
+            graph.update_state(config, update)
+        graph.invoke(graph_input, config)
+        values = graph.get_state(config).values
+    return _finish(run_id, bundle, values, tracer, counter.n, int((time.perf_counter() - started) * 1000))
 
-    brief = Brief(bundle=bundle.name, known=state["known"], proposed_known=state["proposed_known"],
-                  unknown=state["unknown"], findings=state["findings"],
-                  options=state["options"], notes=state["notes"])
-    report_path = run_dir / "report.md"
-    report_path.write_text(state["report"], encoding="utf-8")
-    (run_dir / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
-    tracer.run_summary(stopped_reason=None, review=None)
+
+def _finish(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int, latency_ms: int) -> RunResult:
+    run_dir = tracer.run_dir
+    result = _result(run_id, bundle, values, tracer, steps, latency_ms)
+    result.report_path.write_text(values["report"], encoding="utf-8")
+    (run_dir / "brief.json").write_text(result.brief.model_dump_json(indent=2), encoding="utf-8")
+    tracer.run_summary(stopped_reason=values.get("stopped_reason"), review=values.get("review"))
+    return result
+
+
+def _result(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int, latency_ms: int,
+            **flags) -> RunResult:
+    brief = Brief(bundle=bundle.name, known=values.get("known", []), proposed_known=values.get("proposed_known", []),
+                  unknown=values.get("unknown", []), findings=values.get("findings", []),
+                  options=values.get("options", []), notes=values.get("notes", []))
     t = tracer.totals()
-    return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=report_path,
-                     total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"],
-                     latency_ms=int((time.perf_counter() - started) * 1000), steps=counter.n)
+    return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=tracer.run_dir / "report.md",
+                     total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"], latency_ms=latency_ms,
+                     steps=steps, stopped_reason=values.get("stopped_reason"), review=values.get("review"),
+                     **flags)
 

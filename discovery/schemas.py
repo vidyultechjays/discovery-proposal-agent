@@ -63,3 +63,7 @@ class RunResult(BaseModel):
     cost_usd: float
     latency_ms: int
     steps: int
+    stopped_reason: str | None = None
+    review: str | None = None
+    awaiting_review: bool = False
+    already_finished: bool = False

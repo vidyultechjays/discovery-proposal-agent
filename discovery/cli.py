@@ -21,6 +21,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("bundle_dir", type=Path)
     run.add_argument("--fault", choices=FAULTS, help="simulate a tool failure (offline; for demos and tests)")
     sub.add_parser("harness-check", help="run every failure scenario offline with a fake model and report")
+    res = sub.add_parser("resume", help="carry on a saved run (after a crash, a cap, or a review pause)")
+    res.add_argument("run_id")
+    res.add_argument("--max-cost", type=float, help="raise the run's cost cap (US$, whole run)")
+    res.add_argument("--max-calls", type=int, help="raise the run's model-call cap (whole run)")
     gen = sub.add_parser("gen", help="generate a synthetic eval case (documents + answer key)")
     gen.add_argument("--company", required=True, help="a real public company that is not a Techjays client")
     gen.add_argument("--scenario", required=True)
@@ -39,18 +43,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "harness-check":
         return _harness_check()
 
-    from discovery.pipeline import run_engagement  # keep `--help` fast
+    from discovery.pipeline import RunNotFound, resume_engagement, run_engagement  # keep `--help` fast
     settings = load_settings()
-    if args.fault:
+    if getattr(args, "fault", None):
         settings = settings.model_copy(update={"fault": args.fault})
     try:
-        result = run_engagement(args.bundle_dir, settings)
-    except (ModelUnavailable, BundleError) as e:
+        if args.command == "resume":
+            result = resume_engagement(args.run_id, settings, max_cost=args.max_cost, max_calls=args.max_calls)
+        else:
+            result = run_engagement(args.bundle_dir, settings)
+    except (ModelUnavailable, BundleError, RunNotFound) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     except (StageError, ModelError) as e:
         print(f"error: a step failed: {e}", file=sys.stderr)
         return 1
+    if result.already_finished:
+        print(f"run {result.run_id} already finished: {result.report_path}")
+        return 0
     print(result.report_path)
     print(f"steps={result.steps} tokens={result.total_tokens} cost=${result.cost_usd:.4f} "
           f"latency={result.latency_ms / 1000:.1f}s")
