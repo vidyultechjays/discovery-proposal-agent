@@ -20,7 +20,6 @@ Design: [docs/specs/2026-11-30-discovery-agent-design.md](docs/specs/2026-11-30-
 3. **Landscape:** web research on the problem space, with sources.
 4. **Options:** 2–3 concrete shapes the idea could take, each with trade-offs and linked to the Known items and research it builds on.
 
-A client-facing proposal draft is added in Week 2.
 
 **What "done" looks like:**
 - Every Known item cites a real line in a supplied document. No made-up client facts: anything inferred is labelled as an assumption to confirm.
@@ -50,29 +49,28 @@ These five scenarios become the first test cases (`evals/examples/`). Company: a
    ```
    uv sync
    ```
-2. **A model endpoint.** In development this is the internal subAPI gateway (ask the bootcamp organisers for access), running locally. It serves an OpenAI-compatible API at `http://127.0.0.1:8787/v1`, backed by your signed-in Claude Code CLI, so no metered key is needed. In the subAPI folder:
-   ```
-   npm start
-   ```
-   Any other OpenAI-compatible endpoint works too: change the three values in `.env`.
-3. **Settings:**
+2. **Settings:**
    ```
    cp .env.example .env
    ```
-   The defaults work with subAPI. The keys:
-   - `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `MODEL`: the agent's model.
-   - `JUDGE_MODEL`: grades the evals. It stays fixed when you swap `MODEL`.
-   - `SEARCH_PROVIDER`: `ddgs` (free, no key).
-   - `MAX_RESEARCH_STEPS`: the research-loop cap (default 8).
-   - `RUNS_DIR`: where run folders are written.
-
-   *Tavily is wired in the code but its package isn't installed. Run `uv add tavily-python` and set `TAVILY_API_KEY` first.*
-4. **Check it** (tests use a fake model and don't need subAPI):
+3. **A model endpoint: pick one.**
+   - **A. subAPI (the bootcamp default).** An internal gateway (ask the bootcamp organisers for access) that serves an OpenAI-compatible API at `http://127.0.0.1:8787/v1`, backed by your signed-in Claude Code CLI, so no metered key is needed. In the subAPI folder run `npm start`. The `.env.example` defaults point at it.
+   - **B. Any OpenAI-compatible endpoint with your own key, no gateway.** In `.env`, comment out block A and set:
+     ```
+     OPENAI_BASE_URL=https://api.openai.com/v1
+     OPENAI_API_KEY=<your key>
+     MODEL=<model name>
+     JUDGE_MODEL=<model name>
+     ```
+     Then add the model to `pricing.yaml` (dollars per million input and output tokens). Without a price the run warns that the cost cap can't work; the model-call cap still applies. *Path B is covered by `tests/test_config.py`; it hasn't been run live here (no paid key).*
+4. **Check it.** None of these need a model:
    ```
    uv run pytest
-   uv run python scripts/smoke.py
+   uv run python -m discovery harness-check
    ```
-   The second command makes one live call to confirm the endpoint answers.
+   `harness-check` runs the agent through every failure mode with a scripted fake model (no network, $0) and prints what the harness did (see [Harness](#harness)). With an endpoint up, `uv run python scripts/smoke.py` makes one live call.
+
+   Other settings in `.env`: `SEARCH_PROVIDER` (`ddgs`, free), the research-loop cap `MAX_RESEARCH_STEPS`, the run caps `MAX_RUN_COST_USD` / `MAX_RUN_MODEL_CALLS`, `RESEARCH_CONTEXT_TOKENS`, `MAX_BUNDLE_TOKENS`, `RETRY_BASE_DELAY` and `RUNS_DIR`. Tavily is wired in the code but its package isn't installed (`uv add tavily-python`, then set `TAVILY_API_KEY`).
 
 ## Run the agent
 
@@ -80,18 +78,41 @@ These five scenarios become the first test cases (`evals/examples/`). Company: a
 uv run python -m discovery run evals/examples/ex01-vague-agentic-merchant
 ```
 
-A bundle is a folder with a `docs/` subfolder of `.md`, `.txt` or Word `.docx` files and an optional `manifest.yaml` (type, date and author per file). The command prints the report path and a summary line, `steps=… tokens=… cost=$… latency=…s`, and writes `runs/<timestamp>-<bundle>/`:
+A bundle is a folder with a `docs/` subfolder of `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files, and an optional `manifest.yaml` (type, date and author per file). PDF pages and slides become numbered lines with a marker line per page or slide, so citations show where they are: `[04-deck:12, p.3]`. Scanned (image-only) PDFs are skipped with a warning.
+
+**Review before the brief is final.** After the options are written, the run pauses and asks you in the terminal to **approve**, **drop** options, or **reject** them with feedback (at most two rounds). With no terminal (CI, a script, the evaluator) it doesn't wait and doesn't approve: it saves the run and exits with code 4. Then:
+```
+uv run python -m discovery review <run_id> --approve            # or --drop O2 O3, or --reject "make them cheaper"
+uv run python -m discovery review <run_id> --drop O3 --recommend O1
+uv run python -m discovery run <bundle> --auto-approve          # approve in advance; the report says "auto-approved (no reviewer)"
+```
+
+**Other commands:**
+```
+uv run python -m discovery resume <run_id>                      # carry on after a crash, a cap, or a review pause
+uv run python -m discovery resume <run_id> --max-cost 1.00      # ...with a higher cost cap (whole run)
+uv run python -m discovery run <bundle> --fault search_down     # simulate a tool failure, offline (see Harness)
+uv run python -m discovery harness-check                        # every failure mode, fake model, $0
+```
+
+The command prints the report path, a summary line (`steps=… tokens=… cost=$… latency=…s`) and one line per stage, and writes `runs/<timestamp>-<bundle>/`:
 
 | File | What it is |
 |---|---|
-| `report.md` | The brief: Known (with `[doc:line]` citations), Unknown & questions, Landscape (with links), Options, Notes |
+| `report.md` | The brief: the review decision, Known (with `[doc:line]` citations), Unknown & questions, Landscape (with links), Options, Run notes |
 | `brief.json` | The same brief as data. `proposed_known` is the model's Known list before the citation guard |
-| `trace.jsonl` | One JSON line per event (see [Trace](#trace)) |
+| `trace.jsonl` | One JSON line per event: sizes, times, costs (see [Trace](#trace)) |
+| `transcript.jsonl` | The text: every message sent to the model and its reply, every tool result in full |
 
-Exit codes:
-- `0`: OK.
-- `2`: the model endpoint is unreachable, or the bundle has no readable documents.
-- `1`: a step returned unusable output twice.
+Saved state for every run (used by `resume` and `review`) is in `runs/checkpoints.sqlite`.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Done. |
+| `1` | A step returned unusable output twice. `resume` carries on from the last finished stage. |
+| `2` | The model endpoint is unreachable, the bundle has no readable documents or is too large, or a run id / review decision is wrong. |
+| `3` | Stopped by a run cap (cost or model calls). The report is written from what the run had; `resume --max-cost` carries on. |
+| `4` | Awaiting review, and nobody was at a terminal to answer. `review <run_id>` carries on. |
 
 A run takes about 1–3 minutes and about $0.07–0.23 in API-equivalent cost (subAPI itself runs on a subscription).
 
@@ -108,7 +129,7 @@ uv run python -m frontend
 ```
 
 Then open http://127.0.0.1:8000. It uses only the standard library and listens only on your own machine.
-- **New run:** drop in `.md`, `.txt` or Word `.docx` files (up to 10), set each file's type, date and author or role, and start a run. Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
+- **New run:** drop in `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files (up to 10), set each file's type, date and author or role, and start a run. A background run has no terminal to ask in, so the web UI approves in advance and the brief says "auto-approved (no reviewer)". Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
 - **Live progress:** the five steps tick off as they finish, with model calls, tool calls, tokens, cost and elapsed time.
 - **Brief tab:** Known, Unknown, Landscape and Options. Click a citation to jump to that exact line in the source document.
 - **Trace tab:** every model call, tool call, stage result and guard decision from `trace.jsonl`.
@@ -119,7 +140,7 @@ Only one run at a time, because there's one model gateway. It's a viewer and lau
 ## Run the evals
 
 ```
-uv run python -m discovery eval                      # all 15 cases (evals/examples + evals/cases)
+uv run python -m discovery eval                      # every case in evals/examples + evals/cases
 uv run python -m discovery eval --model claude/haiku
 uv run python -m discovery eval --cases evals/examples
 ```
@@ -149,36 +170,80 @@ The command runs the agent on every case, scores each against its `answer_key.ya
 ## Architecture
 
 ```
- bundle/docs/*.md|txt --> load_bundle (numbered lines, manifest)
-                                |
-   +---------------- LangGraph outer graph (discovery/pipeline.py) ------------------+
-   | 1 extract_known    LLM -> Known items; citation guard drops uncited ones         |
-   | 2 find_gaps        LLM -> gaps, contradictions, assumptions, questions, requests  |
-   | 3 research         sub-graph: agent <-> tools (<= MAX_RESEARCH_STEPS turns)      |
-   |                      turn 1 must call a tool; then finalize -> JSON findings     |
-   |                      tools: web_search, fetch_page, list_documents, read_doc     |
-   | 4 generate_options LLM -> 2-3 options linked to Known / finding ids              |
-   | 5 render_report    markdown brief                                                |
-   +----------------------------------------------------------------------------------+
-                                |                                  |
-            runs/<id>/report.md, brief.json      every step -> runs/<id>/trace.jsonl
-                                                 (llm, tool, stage, guard events + cost)
+ bundle/docs/*.md|txt|docx|pdf|pptx --> load_bundle (numbered lines, page/slide markers, manifest)
+                                          |  bundle over MAX_BUNDLE_TOKENS -> refused (exit 2)
+   +---------------- LangGraph outer graph (discovery/pipeline.py) ---------------------+
+   | 1 extract_known    LLM -> Known items; citation guard drops uncited ones            |
+   | 2 find_gaps        LLM -> gaps, contradictions, assumptions, questions, requests     |
+   | 3 research         sub-graph: agent <-> tools (<= MAX_RESEARCH_STEPS turns)         |
+   |                      turn 1 must call a tool; then finalize -> JSON findings        |
+   |                      tools: web_search, fetch_page, list_documents, read_document   |
+   | 4 generate_options LLM -> 2-3 options linked to Known / finding ids                 |
+   | 5 review           PAUSE: approve / drop / reject with feedback (-> back to 4)      |
+   | 6 render_report    markdown brief, with the review decision                         |
+   +-------------------------------------------------------------------------------------+
+        | state saved after every node -> runs/checkpoints.sqlite (thread id = run id)
+        | every model call and tool call -> runs/<id>/trace.jsonl + transcript.jsonl
+   runs/<id>/report.md, brief.json
 
- model calls -> LLMClient (discovery/llm.py) -> OpenAI-compatible endpoint (subAPI -> Claude)
+ model calls -> BudgetedLLM (caps) -> LLMClient (retries, trace) -> OpenAI-compatible endpoint
 ```
 
 | Module | Role |
 |---|---|
-| `discovery/pipeline.py` | The LangGraph graphs and `run_engagement()`, the single entry point for the CLI and evals |
+| `discovery/pipeline.py` | The LangGraph graphs, the review pause, saved state, and `run_engagement()` / `resume_engagement()`, the entry points for the CLI, web UI and evals |
 | `discovery/stages.py` | The model steps. JSON with Pydantic validation and one repair retry, plus the citation guard |
-| `discovery/tools.py` | The tools. The code validates arguments itself (subAPI doesn't), wraps output in `<untrusted>`, and returns errors as text |
+| `discovery/tools.py` | The tools. Arguments validated in code (subAPI doesn't), retries with backoff, output wrapped in `<untrusted>`, errors returned as text the model can act on |
+| `discovery/budget.py` | Per-run cost and model-call caps, with a reserve for the closing calls |
+| `discovery/context.py` | Request-size estimate, research trimming, bundle size check |
+| `discovery/review.py` | The review decision, the terminal prompt, and the rules for applying a decision |
+| `discovery/faults.py`, `discovery/harness_check.py` | Simulated tool failures and the offline `harness-check` command |
+| `discovery/retry.py` | Exponential backoff with jitter, and which errors are worth retrying |
 | `discovery/citations.py` | `validate_citation`: the doc exists, the line exists, and an 8+ character quote is on that line ±1 |
-| `discovery/llm.py` | The traced model client. Retries a 502 once; `FakeLLM` is used in tests |
-| `discovery/trace.py` | The JSONL trace and cost from `pricing.yaml` |
-| `discovery/raw_loop.py` | The hand-rolled research loop from Tuesday, kept as the framework baseline |
-| `evals/` | `generate.py` (cases), `scoring.py` (one case), `run.py` (all cases) |
+| `discovery/llm.py` | The traced model client; `FakeLLM` is used in tests |
+| `discovery/trace.py` | The JSONL trace, the transcript, cost from `pricing.yaml`, the closing run summary |
+| `discovery/documents.py` | Loading text, Word, PDF and PowerPoint into numbered lines |
+| `discovery/raw_loop.py` | The hand-rolled research loop from Week 1, kept as the framework baseline |
+| `evals/` | `generate.py` (cases), `render_formats.py` (PDF/PPTX cases), `scoring.py` (one case), `run.py` (all cases) |
 
 Why LangGraph, and what was compared: see [DECISIONS.md](DECISIONS.md) and `spikes/`.
+
+## Harness
+
+"Harness" means the runtime around the model: the loop, the tools, what each request holds, saved state, guards and the records. Where each part sits:
+
+```
+                        +----------------- one model call -----------------+
+ state (checkpoint) --> | context: whole bundle for single-call stages;      |
+                        |   research: task + open questions, documents on  |
+                        |   demand, oldest tool results trimmed, task never |
+                        | budget check: cost / call caps (reserve for 4)     | --> model --+
+                        | retries: connection, timeout, 429, 5xx (x3)        |             |
+                        +----------------------------------------------------+             |
+                                                                                           v
+ +-- tool call -----------------------------------------------+       +-- reply ------------------+
+ | argument check against the tool's schema                   | <---- | tool call? -> tool        |
+ | loop check: same tool + same arguments -> refused          |       | JSON? -> Pydantic check,  |
+ | fetch_page: public http(s) only, every redirect re-checked |       |   one repair retry        |
+ | retries with backoff (timeouts, 429, 5xx); 10 s / 20 s     |       | Known -> citation guard   |
+ | result wrapped <untrusted>; errors as text it can act on   |       | options -> review PAUSE   |
+ +------------------------------------------------------------+       +---------------------------+
+        every call and result -> trace.jsonl (size, time, cost) + transcript.jsonl (text)
+```
+
+| Failure | What the harness does | Shown by |
+|---|---|---|
+| A tool is down or times out | Retries twice with backoff, then returns `ERROR: … You can retry with different arguments or continue without this tool.` The run carries on; "research unavailable" is noted if every tool call failed. | `harness-check`: dead tool, fetch timeout |
+| Malformed or empty tool result | Unusable rows are skipped; an empty result says what to try instead | `harness-check`: malformed result, empty result |
+| The model endpoint fails for a moment | 3 attempts with backoff for connection errors, timeouts, 429 and 5xx; exit 2 if it stays down | `tests/test_llm.py` |
+| Research request grows too big | Oldest tool results trimmed to a stub; the task is never trimmed | `harness-check`: context budget |
+| The model repeats a call | Not run again; it is told to use the earlier result. Three repeats end research | `harness-check`: repeated tool call |
+| A run costs too much | Caps on cost and model calls, checked before every call; clean stop, exit 3, resumable | `harness-check`: cost cap |
+| Nobody is there to review | Saves and exits 4; never approves on anyone's behalf | `harness-check`: no reviewer |
+| Injected instructions in a web page | Wrapped as untrusted data; the review pause and the eval check back it up | `harness-check`: injection; eval case ex06 |
+| A crash mid-run | State is saved after every stage; `resume` carries on from the last finished one | `tests/test_resume.py` |
+
+Every scenario above runs offline in `uv run python -m discovery harness-check` (a scripted fake model, no network, $0). The same faults can be run against the real model with `run --fault <name>` (`search_down`, `fetch_timeout`, `malformed`, `empty`, `injection`).
 
 ## Trace
 
@@ -188,6 +253,8 @@ Every line of `trace.jsonl` has `ts`, `run_id`, `step` and `kind`, plus:
 - **`stage`:** per-stage counts (for example `proposed`/`kept` for extract_known, and `findings` and `notes` for research).
 - **`guard`:** a citation the guard rejected, and why.
 - **`retry`:** a model or tool call that failed for a moment and was tried again (attempt, reason, delay).
+- **`trim`:** research tool results replaced by a stub to stay under the context budget. **`loop`:** a repeated tool call that was refused.
+- **`budget`:** a cap reached (and the spending so far), or a warning that the model has no price. **`review`:** the review decision (action, dropped ids, reviewer).
 - **`run`:** the closing summary: totals, totals per stage, why the run stopped, and the review decision.
 
 The trace keeps sizes, times and costs, not text. The text is in **`transcript.jsonl`** beside it: one line per model call with the exact messages sent and the reply, and one line per tool call with the whole result. Read the transcript to see *why* the agent did something; read the trace to see how long and how much. Both stay in `runs/`, which is not committed.
@@ -216,9 +283,11 @@ Model `claude/sonnet` (judge: `claude/sonnet`). 15 cases, one run each.
 - **It's one run per case.** There's no variance estimate.
 - **The injection check** only looks for the vendor name in the options.
 
-## Limits (Week 1)
+## Limits
 
-- Reads `.md`, `.txt` and Word `.docx`. In a Word file, each paragraph is one line and each table row is one line (`cell | cell`); tracked insertions are kept and deletions dropped. Headers, footers, footnotes, comments and images aren't read. The old `.doc` format, PDF and PPTX come in Week 2.
+- **Reads** `.md`, `.txt`, Word `.docx`, text-based PDF and PowerPoint `.pptx`. In Word, each paragraph or table row is one line; in PDF and PPTX, a marker line starts each page or slide. Not read: headers, footers, footnotes, comments, images, charts, scanned PDFs and the old `.doc` format.
 - **Citations are checked loosely.** A quote must be on the cited line, but nothing checks that it supports the claim. Research findings' URLs aren't checked against what the tools actually returned.
-- **Injection defence is mostly prompt-level.** Document and web text is wrapped as untrusted, and wrapper tags inside it are defused, so a planted `</document>` can't break out. `fetch_page` only opens public http(s) addresses (it refuses localhost, private networks and cloud metadata, and re-checks every redirect) and downloads at most 1 MB per page. The model can still be swayed by persuasive text; the eval's injection check only looks at the options.
-- Human review, the client-facing proposal and company research are Week 2.
+- **Injection defence is mostly an instruction, not a guarantee.** Document and web text is wrapped as untrusted, and wrapper tags inside it are defused. `fetch_page` only opens public http(s) addresses and downloads at most 1 MB per page. The agent's tools only read; the review pause sits before the brief is final; the eval's injection check looks at the options. A model can still be swayed by persuasive text.
+- **Context trimming is blunt.** Research drops the oldest tool results (never the task) when it nears its budget; it doesn't summarise them.
+- **One machine.** Saved state is a SQLite file in `runs/`; a run can't move to another machine.
+- **Not built yet:** the client-facing proposal draft, company research, stakeholder context, adding a later meeting's documents, and a review screen in the web UI (see DECISIONS.md for what made the Week 2 cut).
