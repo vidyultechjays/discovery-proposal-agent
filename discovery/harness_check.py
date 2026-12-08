@@ -50,11 +50,12 @@ def make_bundle(work: Path) -> Path:
     return work / "bundle"
 
 
-def run(work: Path, turns: list[ChatResult], **settings_kw):
-    """Run the real pipeline on the built-in bundle with a fake model. Returns (result, events, transcript)."""
+def run(work: Path, turns: list[ChatResult], *, llm: FakeLLM | None = None, **settings_kw):
+    """Run the real pipeline on the built-in bundle with a fake model. Returns (result, events, transcript).
+    Pass `llm` to inspect the requests the fake model received (its `calls`)."""
     from discovery.pipeline import run_engagement
     kw = {"runs_dir": work / "runs", "retry_base_delay": 0, "max_research_steps": 4, **settings_kw}
-    result = run_engagement(make_bundle(work), Settings(**kw), llm=FakeLLM(turns))
+    result = run_engagement(make_bundle(work), Settings(**kw), llm=llm or FakeLLM(turns))
     events = [json.loads(x) for x in result.trace_path.read_text(encoding="utf-8").splitlines()]
     tpath = result.trace_path.parent / "transcript.jsonl"
     transcript = [json.loads(x) for x in tpath.read_text(encoding="utf-8").splitlines()] if tpath.exists() else []
@@ -104,11 +105,23 @@ def _empty(work: Path) -> tuple[bool, str]:
         "empty search returned a message the model can act on"
 
 
+def _context_budget(work: Path) -> tuple[bool, str]:
+    turns = script(tool_call("list_documents", {}, 1), tool_call("read_document", {"doc_id": "01-notes"}, 2))
+    llm = FakeLLM(turns)
+    result, events, _ = run(work, turns, llm=llm, research_context_tokens=50)
+    trims = [e for e in events if e["kind"] == "trim"]
+    last = [c for c in llm.calls if c["step"].startswith("research")][-1]["messages"]
+    task_kept = last[1]["role"] == "user" and "What we know" in last[1]["content"]
+    ok = bool(trims) and task_kept and result.report_path.exists()
+    return ok, f"old tool results trimmed {sum(e['trimmed'] for e in trims)} times; the task stayed in every request"
+
+
 SCENARIOS: list[Scenario] = [
     Scenario("dead tool", _dead_tool),
     Scenario("fetch timeout", _fetch_timeout),
     Scenario("malformed result", _malformed),
     Scenario("empty result", _empty),
+    Scenario("context budget", _context_budget),
 ]
 
 

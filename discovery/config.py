@@ -19,6 +19,8 @@ class Settings(BaseModel):
     max_research_steps: int = 8
     runs_dir: Path = Path("runs")
     retry_base_delay: float = 1.0
+    research_context_tokens: int = 24_000
+    max_bundle_tokens: int = 150_000
     fault: Literal["search_down", "fetch_timeout", "malformed", "empty", "injection"] | None = None
 
 

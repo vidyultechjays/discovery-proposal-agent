@@ -19,6 +19,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from discovery.config import Settings
+from discovery.context import check_bundle_size, estimate_tokens, trim_tool_results
 from discovery.documents import Bundle, load_bundle
 from discovery.llm import LLMClient
 from discovery.raw_loop import FINAL_ASK, PROMPT as RESEARCH_PROMPT, _context, _parse_findings, to_findings
@@ -58,22 +59,32 @@ class _Counter:
         return node
 
 
-def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_steps: int, counter: _Counter):
+def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_steps: int, counter: _Counter,
+                         context_tokens: int = 24_000):
     defs = openai_tool_defs(tools)
 
+    def fit(messages: list[dict]) -> list[dict]:
+        """Keep the request under the research context budget; the task is never trimmed."""
+        fitted, n = trim_tool_results(messages, context_tokens)
+        if n:
+            tracer.event("research", "trim", trimmed=n, est_tokens_after=estimate_tokens(fitted),
+                         budget_tokens=context_tokens)
+        return fitted
+
     def agent(s: ResearchState) -> ResearchState:
+        messages = fit(s["messages"])
         # Turn 1 must call a tool: otherwise the model sometimes "finishes" with no research at all.
-        r = llm.chat(s["messages"], step="research", tools=defs,
+        r = llm.chat(messages, step="research", tools=defs,
                      tool_choice="required" if s["steps"] == 0 else None)
-        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls}
+        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls, "messages": messages}
         if r.tool_calls:
-            out["messages"] = s["messages"] + [{"role": "assistant", "content": r.content, "tool_calls": [
+            out["messages"] = messages + [{"role": "assistant", "content": r.content, "tool_calls": [
                 {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
                 for c in r.tool_calls]}]
         else:
             out["raw"] = _parse_findings(r.content)
             if out["raw"] is None:  # prose instead of JSON: ask once more, in json mode
-                out["messages"] = s["messages"] + [{"role": "assistant", "content": r.content or ""},
+                out["messages"] = messages + [{"role": "assistant", "content": r.content or ""},
                                                    {"role": "user", "content": FINAL_ASK}]
         return out
 
@@ -90,6 +101,7 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
         if s["steps"] >= max_steps and messages[-1]["role"] == "tool":
             notes.append("stopped: max_steps")
             messages.append({"role": "user", "content": FINAL_ASK})
+        messages = fit(messages)
         r = llm.chat(messages, step="research_final", json_mode=True)
         raw = _parse_findings(r.content) or []
         if not raw:
@@ -116,8 +128,8 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
 
 
 def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], tracer: Tracer, max_steps: int,
-                           counter: _Counter):
-    research_graph = build_research_graph(llm, tools, tracer, max_steps, counter)
+                           counter: _Counter, context_tokens: int = 24_000):
+    research_graph = build_research_graph(llm, tools, tracer, max_steps, counter, context_tokens)
 
     def research(s: EngagementState) -> EngagementState:
         sofar = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"])
@@ -162,13 +174,14 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
 def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None) -> RunResult:
     started = time.perf_counter()
     bundle = load_bundle(Path(bundle_dir))  # BundleError before any run folder is created
+    check_bundle_size(bundle, settings.max_bundle_tokens)
     run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{bundle.name}"
     run_dir = Path(settings.runs_dir) / run_id
     tracer = Tracer(run_dir, load_pricing())
     llm = llm or LLMClient(settings, tracer)
     counter = _Counter()
     graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings, tracer), tracer, settings.max_research_steps,
-                                   counter)
+                                   counter, settings.research_context_tokens)
     state = graph.invoke({"notes": [f"input warning: {w}" for w in bundle.warnings]})
 
     brief = Brief(bundle=bundle.name, known=state["known"], proposed_known=state["proposed_known"],

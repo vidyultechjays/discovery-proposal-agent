@@ -172,3 +172,10 @@ Dated log of choices and why. Newest at the bottom.
 | Procurement upload (Dec 5) | 3 of 5 searches returned nothing; no injection or tool research | tool returned empty | Actionable empty-result message + retries (Task 2) |
 | ex01 live run (Dec 4) | McKinsey page refused the fetch; finding kept from a snippet | tool failed (handled) | Retries for transient errors only (Task 2); URL grounding stays open |
 | All runs | Prompts and replies not stored, so *why* a search was chosen can't be checked | observability gap | Transcript per run (Task 3) |
+
+## 2026-12-08: Context: what goes in the prompt, and a research budget
+- **What goes where.** The single-call stages (extract, gaps, options) get the whole bundle in the prompt: bundles are small, and every line has to be citable, so cutting text would break citations. Research gets only a summary (what we know, the open questions, the document list) and reads documents on demand with `read_document`.
+- **Bundles too big to read whole are refused**, not silently cut: `MAX_BUNDLE_TOKENS` (default 150,000, estimated as characters ÷ 4). The CLI exits 2 with "split it into smaller bundles".
+- **Research budget.** Research is the one stage whose request grows (every tool result is sent again on every turn, and fetched pages are long; about 65k tokens per run in Week 1). Before each research call the harness estimates the request size. Over `RESEARCH_CONTEXT_TOKENS` (default 24,000) it replaces the **oldest** tool results with a short stub that points to `transcript.jsonl`. The system prompt and the first message (what we know and the open questions) are never trimmed, so the task is in every request. This follows the WiderMind lesson on long tasks: a harness that drops the oldest messages drops the task first.
+- **Why not a summary of old turns:** a summary is a model call (cost, time) and can lose the detail a later turn needs. Research findings must cite URLs the model actually saw, and the stub keeps that honest: a trimmed page can be fetched again.
+- **Checked by:** 8 tests, and the `context budget` scenario in `harness-check`.
