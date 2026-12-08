@@ -7,6 +7,7 @@ from pathlib import Path
 
 from discovery.config import load_settings
 from discovery.documents import BundleError
+from discovery.faults import FAULTS
 from discovery.llm import ModelError, ModelUnavailable
 from discovery.stages import StageError
 
@@ -18,6 +19,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="run the agent on a bundle folder (with a docs/ subfolder)")
     run.add_argument("bundle_dir", type=Path)
+    run.add_argument("--fault", choices=FAULTS, help="simulate a tool failure (offline; for demos and tests)")
+    sub.add_parser("harness-check", help="run every failure scenario offline with a fake model and report")
     gen = sub.add_parser("gen", help="generate a synthetic eval case (documents + answer key)")
     gen.add_argument("--company", required=True, help="a real public company that is not a Techjays client")
     gen.add_argument("--scenario", required=True)
@@ -33,10 +36,15 @@ def main(argv: list[str] | None = None) -> int:
         return _gen(args)
     if args.command == "eval":
         return _eval(args)
+    if args.command == "harness-check":
+        return _harness_check()
 
     from discovery.pipeline import run_engagement  # keep `--help` fast
+    settings = load_settings()
+    if args.fault:
+        settings = settings.model_copy(update={"fault": args.fault})
     try:
-        result = run_engagement(args.bundle_dir, load_settings())
+        result = run_engagement(args.bundle_dir, settings)
     except (ModelUnavailable, BundleError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -48,6 +56,16 @@ def main(argv: list[str] | None = None) -> int:
           f"latency={result.latency_ms / 1000:.1f}s")
     _print_by_step(result.trace_path)
     return 0
+
+
+def _harness_check() -> int:
+    import tempfile
+
+    from discovery.harness_check import format_results, run_all
+    with tempfile.TemporaryDirectory(prefix="harness-check-") as work:
+        rows = run_all(Path(work))
+    print(format_results(rows))
+    return 0 if all(ok for _, ok, _ in rows) else 1
 
 
 def _print_by_step(trace_path: Path) -> None:

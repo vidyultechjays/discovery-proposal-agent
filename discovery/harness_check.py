@@ -1,0 +1,133 @@
+"""`python -m discovery harness-check`: run the agent through each failure mode with a scripted fake
+model, so it needs no network, no API key and costs nothing. Each scenario checks what the harness did
+(from the trace, transcript and result) and the command exits 0 only if every scenario behaved as designed."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+from discovery.config import Settings
+from discovery.llm import ChatResult, FakeLLM
+
+DOC_LINES = [
+    "# Discovery call notes (fictional company and people)",
+    "The client wants an agentic merchant for their online store.",
+    "Their storefront runs on Shopify Plus.",
+    "Budget was not discussed.",
+]
+
+
+def _j(obj) -> ChatResult:
+    return ChatResult(content=json.dumps(obj))
+
+
+def tool_call(name: str, args: dict, i: int = 1) -> ChatResult:
+    return ChatResult(tool_calls=[{"id": f"c{i}", "name": name, "arguments": json.dumps(args)}])
+
+
+KNOWN = _j({"known": [{"id": "K1", "kind": "fact", "text": "The storefront runs on Shopify Plus",
+                       "citations": [{"doc_id": "01-notes", "line": 3, "quote": "runs on Shopify Plus"}]}]})
+UNKNOWN = _j({"unknown": [{"id": "U1", "kind": "gap", "text": "What does 'agentic merchant' mean here?"}]})
+FINDINGS = _j({"findings": [{"text": "Retailers are piloting shopping agents", "url": "https://example.com/a"}]})
+OPTIONS = _j({"options": [
+    {"id": "O1", "title": "Merchandising assistant", "summary": "Agents draft catalog updates", "tradeoffs": ["data"],
+     "based_on": ["K1"]},
+    {"id": "O2", "title": "Agent-ready catalog", "summary": "Be sellable to AI shoppers", "tradeoffs": ["new"],
+     "based_on": ["L1"]}]})
+
+
+def script(*research_turns: ChatResult) -> list[ChatResult]:
+    """A whole run: extract, gaps, the given research turns, findings, options."""
+    return [KNOWN, UNKNOWN, *research_turns, FINDINGS, OPTIONS]
+
+
+def make_bundle(work: Path) -> Path:
+    docs = work / "bundle" / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "01-notes.md").write_text("\n".join(DOC_LINES) + "\n", encoding="utf-8")
+    return work / "bundle"
+
+
+def run(work: Path, turns: list[ChatResult], **settings_kw):
+    """Run the real pipeline on the built-in bundle with a fake model. Returns (result, events, transcript)."""
+    from discovery.pipeline import run_engagement
+    kw = {"runs_dir": work / "runs", "retry_base_delay": 0, "max_research_steps": 4, **settings_kw}
+    result = run_engagement(make_bundle(work), Settings(**kw), llm=FakeLLM(turns))
+    events = [json.loads(x) for x in result.trace_path.read_text(encoding="utf-8").splitlines()]
+    tpath = result.trace_path.parent / "transcript.jsonl"
+    transcript = [json.loads(x) for x in tpath.read_text(encoding="utf-8").splitlines()] if tpath.exists() else []
+    return result, events, transcript
+
+
+def _tool_results(transcript: list[dict], tool: str) -> list[str]:
+    return [t["result"] for t in transcript if t.get("kind") == "tool" and t.get("tool") == tool]
+
+
+@dataclass
+class Scenario:
+    name: str
+    run: Callable[[Path], tuple[bool, str]]
+
+
+def _dead_tool(work: Path) -> tuple[bool, str]:
+    result, events, tr = run(work, script(tool_call("web_search", {"query": "agentic merchant"})), fault="search_down")
+    retries = sum(1 for e in events if e["kind"] == "retry")
+    out = _tool_results(tr, "web_search")
+    ok = bool(out) and out[0].startswith("ERROR: web_search") and retries == 2 and result.report_path.exists()
+    return ok, f"search failed after {retries} retries; the model got an error it can act on; report written"
+
+
+def _fetch_timeout(work: Path) -> tuple[bool, str]:
+    result, events, tr = run(work, script(tool_call("fetch_page", {"url": "https://example.com/a"})),
+                             fault="fetch_timeout")
+    out = _tool_results(tr, "fetch_page")
+    retries = sum(1 for e in events if e["kind"] == "retry")
+    ok = bool(out) and out[0].startswith("ERROR: fetch_page") and retries == 2 and result.report_path.exists()
+    return ok, f"page timed out, {retries} retries, run carried on"
+
+
+def _malformed(work: Path) -> tuple[bool, str]:
+    from discovery.tools import UNUSABLE_SEARCH
+    result, _, tr = run(work, script(tool_call("web_search", {"query": "agentic merchant"})), fault="malformed")
+    out = _tool_results(tr, "web_search")
+    return bool(out) and out[0] == UNUSABLE_SEARCH and result.report_path.exists(), \
+        "unusable search rows were skipped and the model was told to try other words"
+
+
+def _empty(work: Path) -> tuple[bool, str]:
+    from discovery.tools import EMPTY_SEARCH
+    result, _, tr = run(work, script(tool_call("web_search", {"query": "agentic merchant"})), fault="empty")
+    out = _tool_results(tr, "web_search")
+    return bool(out) and out[0] == EMPTY_SEARCH.format(query="agentic merchant") and result.report_path.exists(), \
+        "empty search returned a message the model can act on"
+
+
+SCENARIOS: list[Scenario] = [
+    Scenario("dead tool", _dead_tool),
+    Scenario("fetch timeout", _fetch_timeout),
+    Scenario("malformed result", _malformed),
+    Scenario("empty result", _empty),
+]
+
+
+def run_all(work_dir: Path) -> list[tuple[str, bool, str]]:
+    rows = []
+    for i, s in enumerate(SCENARIOS):
+        work = Path(work_dir) / f"{i:02d}-{s.name.replace(' ', '-')}"
+        try:
+            ok, detail = s.run(work)
+        except Exception as e:  # a scenario that crashes is a failed scenario, not a crashed command
+            ok, detail = False, f"crashed: {type(e).__name__}: {e}"
+        rows.append((s.name, ok, detail))
+    return rows
+
+
+def format_results(rows: list[tuple[str, bool, str]]) -> str:
+    width = max(len(name) for name, _, _ in rows)
+    lines = [f"{'scenario':<{width}}  result  what the harness did", "-" * (width + 40)]
+    lines += [f"{name:<{width}}  {'pass' if ok else 'FAIL':<6}  {detail}" for name, ok, detail in rows]
+    passed = sum(ok for _, ok, _ in rows)
+    lines.append(f"\n{passed}/{len(rows)} scenarios behaved as designed (fake model, no network, $0)")
+    return "\n".join(lines)

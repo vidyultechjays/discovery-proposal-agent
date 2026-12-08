@@ -19,6 +19,7 @@ class Settings(BaseModel):
     max_research_steps: int = 8
     runs_dir: Path = Path("runs")
     retry_base_delay: float = 1.0
+    fault: Literal["search_down", "fetch_timeout", "malformed", "empty", "injection"] | None = None
 
 
 def load_settings(env_file: Path | None = Path(".env")) -> Settings:

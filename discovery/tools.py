@@ -12,6 +12,7 @@ from typing import Callable
 
 from discovery.config import Settings
 from discovery.documents import Bundle
+from discovery.faults import fault_fetch, fault_search
 from discovery.retry import is_transient_http, with_retries
 from discovery.trace import Tracer
 
@@ -135,6 +136,8 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
                             retry_on=is_transient_http, on_retry=on_retry)
 
     def search_rows(query: str, max_results: int) -> list:
+        if settings.fault:
+            return retried(lambda: fault_search(settings.fault)(query, max_results), "web_search")
         if settings.search_provider == "tavily":
             if not settings.tavily_api_key:
                 raise ToolError("TAVILY_API_KEY not set")
@@ -156,8 +159,11 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
         return "\n".join(untrusted(r["href"], f"{r.get('title') or ''}\n{r.get('body') or ''}") for r in usable)
 
     def fetch_page(url: str) -> str:
-        check_url(url)
-        text = retried(lambda: _fetch_text(url), "fetch_page")
+        if settings.fault:  # simulated: no DNS lookup, no download
+            text = retried(lambda: fault_fetch(settings.fault)(url), "fetch_page")
+        else:
+            check_url(url)
+            text = retried(lambda: _fetch_text(url), "fetch_page")
         if not text:
             return NO_TEXT.format(url=url)
         if len(text) > FETCH_MAX_CHARS:
