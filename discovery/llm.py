@@ -98,6 +98,8 @@ class LLMClient:
         self.tracer.event(step, "llm", model=model, tokens_in=result.tokens_in, tokens_out=result.tokens_out,
                           latency_ms=latency, tool_calls=[c["name"] for c in calls],
                           response_chars=len(msg.content or ""))
+        self.tracer.transcript({"step": step, "kind": "llm", "model": model, "messages": messages,
+                                "reply": {"content": msg.content, "tool_calls": calls}})
         return result
 
     def _unavailable(self, e: Exception) -> ModelUnavailable:

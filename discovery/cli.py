@@ -46,7 +46,21 @@ def main(argv: list[str] | None = None) -> int:
     print(result.report_path)
     print(f"steps={result.steps} tokens={result.total_tokens} cost=${result.cost_usd:.4f} "
           f"latency={result.latency_ms / 1000:.1f}s")
+    _print_by_step(result.trace_path)
     return 0
+
+
+def _print_by_step(trace_path: Path) -> None:
+    """One line per stage from the run's closing summary event: calls, tokens, cost, time."""
+    import json
+    summary = None
+    for line in Path(trace_path).read_text(encoding="utf-8").splitlines():
+        ev = json.loads(line)
+        if ev.get("kind") == "run":
+            summary = ev
+    for step, s in (summary or {}).get("by_step", {}).items():
+        print(f"  {step:<17} llm={s['llm_calls']} tools={s['tool_calls']} tokens={s['tokens_in'] + s['tokens_out']} "
+              f"cost=${s['cost_usd']:.4f} time={s['latency_ms'] / 1000:.1f}s")
 
 
 def _gen(args) -> int:

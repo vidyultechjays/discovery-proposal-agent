@@ -196,3 +196,11 @@ def test_blocked_url_not_retried(env, monkeypatch):
     monkeypatch.setattr(T, "_fetch_text", lambda url: calls.append(url) or "x")
     assert call(env, "fetch_page", {"url": "http://127.0.0.1/x"}).startswith("ERROR: fetch_page")
     assert calls == []
+
+
+def test_transcript_full_tool_result(env, monkeypatch):
+    monkeypatch.setattr(T, "_fetch_text", lambda url: "y" * 5000)
+    call(env, "fetch_page", {"url": "https://a.example"})
+    line = json.loads((env[1].run_dir / "transcript.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert line["tool"] == "fetch_page" and line["result"].count("y") == 5000
+    assert len(env[1].events[-1]["result_preview"]) == 200

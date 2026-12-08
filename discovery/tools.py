@@ -229,4 +229,5 @@ def call_tool(tools: dict[str, ToolSpec], name: str, args_json: str, tracer: Tra
         result = f"ERROR: {name}: {reason}. You can retry with different arguments or continue without this tool."
     tracer.event(step, "tool", tool=name, args=args_json, ok=ok, latency_ms=int((time.perf_counter() - start) * 1000),
                  result_chars=len(result), result_preview=result[:200])
+    tracer.transcript({"step": step, "kind": "tool", "tool": name, "args": args_json, "result": result})
     return result

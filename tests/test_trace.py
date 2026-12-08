@@ -32,3 +32,22 @@ def test_tool_events_counted(tmp_path):
 def test_load_pricing_reads_repo_file():
     p = load_pricing()
     assert p["claude/sonnet"] == {"in": 2.0, "out": 10.0}
+
+
+def test_transcript_utf8(tmp_path):
+    t = Tracer(tmp_path / "r", PRICING)
+    t.transcript({"step": "research", "kind": "tool", "tool": "web_search", "args": "{}", "result": "東京 🚀 ünïcode"})
+    raw = (tmp_path / "r" / "transcript.jsonl").read_bytes().decode("utf-8")
+    assert json.loads(raw)["result"] == "東京 🚀 ünïcode" and "東京" in raw
+
+
+def test_run_summary_event(tmp_path):
+    t = Tracer(tmp_path / "r", PRICING)
+    t.event("extract_known", "llm", model="m", tokens_in=1_000_000, tokens_out=0, latency_ms=5)
+    t.event("research", "llm", model="m", tokens_in=0, tokens_out=100_000, latency_ms=7)
+    t.event("research", "tool", tool="web_search", latency_ms=3, ok=True)
+    s = t.run_summary(stopped_reason=None, review="approved")
+    assert set(s["by_step"]) == {"extract_known", "research"}
+    assert s["by_step"]["research"]["tool_calls"] == 1 and s["by_step"]["research"]["cost_usd"] == 1.0
+    assert s["review"] == "approved" and s["totals"]["llm_calls"] == 2
+    assert t.events[-1]["kind"] == "run"

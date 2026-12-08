@@ -177,6 +177,7 @@ def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None) -> Run
     report_path = run_dir / "report.md"
     report_path.write_text(state["report"], encoding="utf-8")
     (run_dir / "brief.json").write_text(brief.model_dump_json(indent=2), encoding="utf-8")
+    tracer.run_summary(stopped_reason=None, review=None)
     t = tracer.totals()
     return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=report_path,
                      total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"],

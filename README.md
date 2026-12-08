@@ -187,8 +187,10 @@ Every line of `trace.jsonl` has `ts`, `run_id`, `step` and `kind`, plus:
 - **`tool`:** `tool`, `args`, `ok`, `latency_ms`, `result_chars` and `result_preview` (the first 200 characters).
 - **`stage`:** per-stage counts (for example `proposed`/`kept` for extract_known, and `findings` and `notes` for research).
 - **`guard`:** a citation the guard rejected, and why.
+- **`retry`:** a model or tool call that failed for a moment and was tried again (attempt, reason, delay).
+- **`run`:** the closing summary: totals, totals per stage, why the run stopped, and the review decision.
 
-Prompts and full responses are not stored.
+The trace keeps sizes, times and costs, not text. The text is in **`transcript.jsonl`** beside it: one line per model call with the exact messages sent and the reply, and one line per tool call with the whole result. Read the transcript to see *why* the agent did something; read the trace to see how long and how much. Both stay in `runs/`, which is not committed.
 
 **Sample run:** [`docs/sample-run/20261203-133227-ex01-vague-agentic-merchant/`](docs/sample-run/20261203-133227-ex01-vague-agentic-merchant/) is the trigger case from the after-fix eval run, kept in the repo because `runs/` is git-ignored. It has the report, `brief.json` and the trace: 6 model calls, 9 tool calls (one `fetch_page` failed and the agent carried on), about 101 s and $0.17.
 

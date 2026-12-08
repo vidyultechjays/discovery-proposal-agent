@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import httpx
@@ -145,3 +146,12 @@ def test_400_not_retried(tmp_path):
     with pytest.raises(openai.APIStatusError):
         c.chat([{"role": "user", "content": "x"}], step="s")
     assert stub.calls == 1
+
+
+def test_transcript_line_per_model_call(tmp_path):
+    c, t = _client(tmp_path, StubCompletions(_completion("reply text")))
+    msgs = [{"role": "system", "content": "sys"}, {"role": "user", "content": "x"}]
+    c.chat(msgs, step="s1")
+    lines = [json.loads(l) for l in (tmp_path / "r" / "transcript.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(lines) == 1 and lines[0]["messages"] == msgs and lines[0]["reply"]["content"] == "reply text"
+    assert lines[0]["step"] == "s1" and lines[0]["kind"] == "llm"
