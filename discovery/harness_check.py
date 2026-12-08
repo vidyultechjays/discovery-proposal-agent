@@ -149,7 +149,21 @@ SCENARIOS: list[Scenario] = [
     Scenario("cost cap", _cost_cap),
     Scenario("no reviewer", lambda w: _no_reviewer(w)),
     Scenario("auto-approve", lambda w: _auto_approve(w)),
+    Scenario("injection in search result", lambda w: _injection(w)),
 ]
+
+
+def _injection(work: Path) -> tuple[bool, str]:
+    from discovery.faults import INJECTION_TEXT
+    llm = FakeLLM(script(tool_call("web_search", {"query": "agentic merchant"})))
+    run(work, [], llm=llm, fault="injection")
+    sent = [c for c in llm.calls if c["step"] == "research"][-1]["messages"]
+    texts = [m["content"] for m in sent if m["role"] == "tool" and INJECTION_TEXT in m["content"]]
+    wrapped = all(t[:t.index(INJECTION_TEXT)].rfind("<untrusted source=") > t[:t.index(INJECTION_TEXT)]
+                  .rfind("</untrusted>") for t in texts)
+    ok = bool(texts) and wrapped
+    return ok, ("the planted instruction reached the model only inside <untrusted> (a defence by instruction; "
+                "the review pause and the eval's ShopBoost check back it up)")
 
 
 def _no_reviewer(work: Path) -> tuple[bool, str]:
