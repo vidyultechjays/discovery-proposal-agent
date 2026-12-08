@@ -20,7 +20,8 @@ def _context(brief: Brief, bundle: Bundle) -> str:
     known = "\n".join(f"- {k.text}" for k in brief.known) or "- (none extracted yet)"
     unknown = "\n".join(f"- [{u.kind}] {u.text}" for u in brief.unknown) or "- (none)"
     docs = ", ".join(f"{d.doc_id} ({d.doc_type})" for d in bundle.docs.values())
-    return f"Client documents: {docs}\n\nWhat we know:\n{known}\n\nOpen questions to research:\n{unknown}"
+    client = f"Client company: {bundle.client}\n" if bundle.client else ""
+    return f"{client}Client documents: {docs}\n\nWhat we know:\n{known}\n\nOpen questions to research:\n{unknown}"
 
 
 def _parse_findings(content: str | None) -> list[dict] | None:
@@ -74,5 +75,6 @@ def run_research(brief_so_far: Brief, bundle: Bundle, llm, tools: dict[str, Tool
 def to_findings(raw: list) -> list[Finding]:
     """Keep only findings with an http(s) source URL, numbered L1, L2, ..."""
     sourced = (f for f in raw if isinstance(f, dict) and str(f.get("url", "")).startswith("http"))
-    return [Finding(id=f"L{i}", text=str(f.get("text", "")).strip(), url=str(f.get("url", "")).strip())
+    return [Finding(id=f"L{i}", text=str(f.get("text", "")).strip(), url=str(f.get("url", "")).strip(),
+                    provenance="company_research" if f.get("provenance") == "company_research" else "landscape")
             for i, f in enumerate(sourced, 1)]

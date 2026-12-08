@@ -156,6 +156,7 @@ class Document(BaseModel):
 class Bundle(BaseModel):
     name: str
     docs: dict[str, Document]
+    client: str | None = None  # the client company, from manifest.yaml's top-level `client:`
     warnings: list[str] = []
 
     def locator(self, doc_id: str, line: int) -> str | None:
@@ -216,4 +217,5 @@ def load_bundle(path: Path) -> Bundle:
         )
     if not docs:
         raise BundleError(f"no supported documents in {docs_dir}")
-    return Bundle(name=path.name, docs=docs, warnings=warnings)
+    client = manifest.get("client") if isinstance(manifest.get("client"), str) else None
+    return Bundle(name=path.name, docs=docs, warnings=warnings, client=client)

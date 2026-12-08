@@ -180,6 +180,17 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
             raise ToolError(f"no document '{doc_id}'. Use list_documents to see ids")
         return untrusted(doc_id, bundle.read_lines(doc_id, start, end))
 
+    def company_research(company: str, focus: str = "") -> str:
+        """Public context on the client company: what it does, recent news, hiring in the area that matters."""
+        year = time.strftime("%Y")
+        queries = [f"{company} company overview", f"{company} news {year}",
+                   f"{company} {focus or 'technology'} hiring"]
+        parts = [f"Company research for {company} (public web, not client-stated):"]
+        for q in queries:
+            parts.append(f"Search: {q}")
+            parts.append(web_search(q, 4))
+        return "\n".join(parts)
+
     specs = [
         ToolSpec("web_search", "Search the public web. Returns titles, URLs and snippets.",
                  {"type": "object", "properties": {"query": {"type": "string"}, "max_results": {"type": "integer"}},
@@ -192,8 +203,15 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
                  {"type": "object", "properties": {"doc_id": {"type": "string"}, "start": {"type": "integer"},
                                                    "end": {"type": "integer"}}, "required": ["doc_id"]},
                  read_document),
+        ToolSpec("company_research",
+                 "Public context on the client company: what the business does, recent news and hiring signals. "
+                 "Give the company's name and, optionally, the area the documents are about (e.g. 'ecommerce'). "
+                 "Report what it finds with provenance 'company_research'; it is never something the client said.",
+                 {"type": "object", "properties": {"company": {"type": "string"}, "focus": {"type": "string"}},
+                  "required": ["company"]}, company_research),
     ]
-    return {s.name: s for s in specs}
+    disabled = {n.strip() for n in settings.disabled_tools.split(",") if n.strip()}
+    return {s.name: s for s in specs if s.name not in disabled}
 
 
 def openai_tool_defs(tools: dict[str, ToolSpec]) -> list[dict]:

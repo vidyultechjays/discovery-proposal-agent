@@ -22,6 +22,7 @@ class Settings(BaseModel):
     research_context_tokens: int = 24_000
     max_run_cost_usd: float = 0.50
     max_run_model_calls: int = 25
+    disabled_tools: str = ""  # comma-separated tool names to leave out, e.g. "company_research"
     max_bundle_tokens: int = 150_000
     fault: Literal["search_down", "fetch_timeout", "malformed", "empty", "injection"] | None = None
 

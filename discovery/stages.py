@@ -176,8 +176,13 @@ def render_report(brief: Brief, bundle: Bundle | None = None) -> str:
     lines += [f"- **{k.kind}**: {k.text} {cites(k.citations)}" for k in brief.known] or ["- (nothing extracted)"]
     lines += ["", "## Unknown & questions", ""]
     lines += [f"- **{u.kind}**: {u.text} {cites(u.citations)}".rstrip() for u in brief.unknown] or ["- (none)"]
+    company = [f for f in brief.findings if f.provenance == "company_research"]
+    landscape = [f for f in brief.findings if f.provenance != "company_research"]
+    if company:
+        lines += ["", "## Company context", "", "*Public information about the company, not stated by the client.*", ""]
+        lines += [f"- {f.text} ({f.url})" for f in company]
     lines += ["", "## Landscape", ""]
-    lines += [f"- {f.text} ({f.url})" for f in brief.findings] or ["- (no research findings)"]
+    lines += [f"- {f.text} ({f.url})" for f in landscape] or ["- (no research findings)"]
     lines += ["", "## Options", ""]
     for o in brief.options:
         lines += [f"### {o.id}. {o.title}", "", o.summary, "", "Trade-offs:", *(f"- {t}" for t in o.tradeoffs),
