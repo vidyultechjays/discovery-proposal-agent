@@ -152,7 +152,7 @@ def test_cli_eval_model_unavailable_exits_2(tmp_path):
     case = tmp_path / "cases" / "c1"
     bundle(case)
     (case / "answer_key.yaml").write_text(json.dumps(KEY), encoding="utf-8")
-    env = {**os.environ, "OPENAI_BASE_URL": "http://127.0.0.1:9/v1", "RUNS_DIR": str(tmp_path / "runs")}
+    env = {**os.environ, "OPENAI_BASE_URL": "http://127.0.0.1:9/v1", "RUNS_DIR": str(tmp_path / "runs"), "RETRY_BASE_DELAY": "0"}
     r = subprocess.run([sys.executable, "-m", "discovery", "eval", "--cases", str(tmp_path / "cases"),
                         "--results", str(tmp_path / "results")],
                        capture_output=True, text=True, env=env, cwd=Path(__file__).resolve().parent.parent)

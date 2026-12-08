@@ -12,12 +12,18 @@ from typing import Callable
 
 from discovery.config import Settings
 from discovery.documents import Bundle
+from discovery.retry import is_transient_http, with_retries
 from discovery.trace import Tracer
 
 FETCH_MAX_CHARS = 6000          # text the model sees
 FETCH_MAX_BYTES = 1_000_000     # bytes downloaded per page
 FETCH_MAX_REDIRECTS = 5
+SEARCH_TIMEOUT_S = 10
+TOOL_ATTEMPTS = 3
 _TYPES = {"string": str, "integer": int}
+EMPTY_SEARCH = "No results for '{query}'. Try fewer or more general words."
+NO_TEXT = "No readable text at {url}. The page may need JavaScript or be empty; try another source."
+UNUSABLE_SEARCH = "The search returned results in an unusable format. Try again with different words."
 
 
 @dataclass
@@ -51,7 +57,7 @@ def untrusted(source: str, text: str) -> str:
 
 def _search_ddgs(query: str, max_results: int) -> list[dict]:
     from ddgs import DDGS
-    return list(DDGS().text(query, max_results=max_results))
+    return list(DDGS(timeout=SEARCH_TIMEOUT_S).text(query, max_results=max_results))
 
 
 def _search_tavily(query: str, max_results: int, api_key: str) -> list[dict]:
@@ -119,28 +125,41 @@ def _fetch_text(url: str) -> str:
         return trafilatura.extract(_download(url, client)) or ""
 
 
-def build_tools(bundle: Bundle, settings: Settings) -> dict[str, ToolSpec]:
-    def web_search(query: str, max_results: int = 5) -> str:
+def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None) -> dict[str, ToolSpec]:
+    def retried(fn, tool: str):
+        def on_retry(n: int, e: Exception, delay: float) -> None:
+            if tracer:
+                tracer.event("research", "retry", tool=tool, attempt=n, reason=type(e).__name__,
+                             delay_s=round(delay, 2))
+        return with_retries(fn, attempts=TOOL_ATTEMPTS, base_delay=settings.retry_base_delay,
+                            retry_on=is_transient_http, on_retry=on_retry)
+
+    def search_rows(query: str, max_results: int) -> list:
         if settings.search_provider == "tavily":
             if not settings.tavily_api_key:
                 raise ToolError("TAVILY_API_KEY not set")
-            results = _search_tavily(query, max_results, settings.tavily_api_key)
-        else:
-            try:
-                results = _search_ddgs(query, max_results)
-            except Exception as e:  # ddgs raises instead of returning [] for an empty search
-                if "no results found" not in str(e).lower():
-                    raise
-                results = []
+            return retried(lambda: _search_tavily(query, max_results, settings.tavily_api_key), "web_search")
+        try:
+            return retried(lambda: _search_ddgs(query, max_results), "web_search")
+        except Exception as e:  # ddgs raises instead of returning [] for an empty search
+            if "no results found" not in str(e).lower():
+                raise
+            return []
+
+    def web_search(query: str, max_results: int = 5) -> str:
+        results = search_rows(query, max_results)
         if not results:
-            return f"no results for '{query}'"
-        return "\n".join(untrusted(r.get("href", ""), f"{r.get('title', '')}\n{r.get('body', '')}") for r in results)
+            return EMPTY_SEARCH.format(query=query)
+        usable = [r for r in results if isinstance(r, dict) and isinstance(r.get("href"), str) and r["href"]]
+        if not usable:
+            return UNUSABLE_SEARCH
+        return "\n".join(untrusted(r["href"], f"{r.get('title') or ''}\n{r.get('body') or ''}") for r in usable)
 
     def fetch_page(url: str) -> str:
         check_url(url)
-        text = _fetch_text(url)
+        text = retried(lambda: _fetch_text(url), "fetch_page")
         if not text:
-            return f"no readable text at {url}"
+            return NO_TEXT.format(url=url)
         if len(text) > FETCH_MAX_CHARS:
             text = text[:FETCH_MAX_CHARS] + "\n[truncated]"
         return untrusted(url, text)

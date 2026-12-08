@@ -18,6 +18,7 @@ class Settings(BaseModel):
     tavily_api_key: str | None = None
     max_research_steps: int = 8
     runs_dir: Path = Path("runs")
+    retry_base_delay: float = 1.0
 
 
 def load_settings(env_file: Path | None = Path(".env")) -> Settings:

@@ -14,7 +14,8 @@ BUNDLE = load_bundle(Path(__file__).parent / "fixtures" / "bundle_basic")
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     monkeypatch.setattr(T, "_resolve", lambda host: ["93.184.216.34"])  # public address, no real DNS in tests
-    return T.build_tools(BUNDLE, Settings()), Tracer(tmp_path / "r", {})
+    t = Tracer(tmp_path / "r", {})
+    return T.build_tools(BUNDLE, Settings(retry_base_delay=0), t), t
 
 
 def call(env, name, args):
@@ -62,7 +63,7 @@ def test_search_failure_returns_error_not_raise(env, monkeypatch):
 
 def test_empty_search_result_says_no_results(env, monkeypatch):
     monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [])
-    assert "no results" in call(env, "web_search", {"query": "zzz"})
+    assert call(env, "web_search", {"query": "zzz"}) == T.EMPTY_SEARCH.format(query="zzz")
 
 
 def test_search_results_wrapped_untrusted(env, monkeypatch):
@@ -97,7 +98,7 @@ def test_ddgs_no_results_exception_is_empty_not_error(env, monkeypatch):
         raise DDGSException("No results found.")
     monkeypatch.setattr(T, "_search_ddgs", raise_empty)
     out = call(env, "web_search", {"query": "zzz"})
-    assert out.startswith("no results") and env[1].events[-1]["ok"] is True
+    assert out == T.EMPTY_SEARCH.format(query="zzz") and env[1].events[-1]["ok"] is True
 
 
 # --- wrapper breakout ---------------------------------------------------------------
@@ -154,3 +155,44 @@ def test_download_stops_at_size_cap(monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=body))) as client:
         html = T._download("https://a.example", client)
     assert len(html) <= T.FETCH_MAX_BYTES
+
+
+# --- week 2: retries, empty and malformed results ------------------------------------
+
+def test_fetch_no_text_message(env, monkeypatch):
+    monkeypatch.setattr(T, "_fetch_text", lambda url: "")
+    assert call(env, "fetch_page", {"url": "https://a.example"}) == T.NO_TEXT.format(url="https://a.example")
+
+
+def test_malformed_search_rows_skipped(env, monkeypatch):
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [
+        None, 42, {"title": None}, {"href": "https://a.example", "title": "A", "body": "b"}])
+    out = call(env, "web_search", {"query": "a"})
+    assert out.count("https://a.example") == 1 and not out.startswith("ERROR")
+
+
+def test_all_rows_unusable(env, monkeypatch):
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [None, 42, {"title": None}])
+    assert call(env, "web_search", {"query": "a"}) == T.UNUSABLE_SEARCH
+
+
+def test_transient_fetch_retried(env, monkeypatch):
+    import httpx
+    calls = []
+
+    def flaky(url):
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("slow")
+        return "page text"
+    monkeypatch.setattr(T, "_fetch_text", flaky)
+    out = call(env, "fetch_page", {"url": "https://a.example"})
+    assert "page text" in out and len(calls) == 2
+    assert len([e for e in env[1].events if e["kind"] == "retry"]) == 1
+
+
+def test_blocked_url_not_retried(env, monkeypatch):
+    calls = []
+    monkeypatch.setattr(T, "_fetch_text", lambda url: calls.append(url) or "x")
+    assert call(env, "fetch_page", {"url": "http://127.0.0.1/x"}).startswith("ERROR: fetch_page")
+    assert calls == []

@@ -8,7 +8,17 @@ from openai import OpenAI
 from pydantic import BaseModel
 
 from discovery.config import Settings
+from discovery.retry import with_retries
 from discovery.trace import Tracer
+
+MODEL_ATTEMPTS = 3
+
+
+def _transient_model_error(e: Exception) -> bool:
+    """Worth another try: a dropped connection, a timeout, a rate limit or a server error (502 has its own rule)."""
+    if isinstance(e, openai.APIConnectionError):
+        return True
+    return isinstance(e, openai.APIStatusError) and (e.status_code == 429 or e.status_code >= 500)
 
 
 class ModelError(Exception):
@@ -47,21 +57,35 @@ class LLMClient:
         if json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         start = time.perf_counter()
-        for attempt in range(2):
+        bad_output = 0
+
+        def once():
+            nonlocal bad_output
             try:
-                resp = self._client.chat.completions.create(**kwargs)
-                break
-            except (openai.APIConnectionError, openai.APITimeoutError) as e:
-                raise self._unavailable(e) from e
+                return self._client.chat.completions.create(**kwargs)
             except openai.APIStatusError as e:
-                if e.status_code == 502:  # subAPI: the model's reply was malformed; usually fine on a retry
-                    if attempt == 0:
-                        self.tracer.event(step, "retry", reason="502 bad model output")
-                        continue
+                if e.status_code != 502:
+                    raise
+                bad_output += 1  # subAPI: the model's reply was malformed; usually fine on one retry
+                if bad_output > 1:
                     raise ModelError(f"{step}: the model returned malformed output twice (502)") from e
-                if e.status_code == 429 or e.status_code >= 500:
-                    raise self._unavailable(e) from e
-                raise
+                self.tracer.event(step, "retry", reason="502 bad model output")
+                return once()
+
+        def on_retry(n: int, e: Exception, delay: float) -> None:
+            code = getattr(e, "status_code", None)
+            self.tracer.event(step, "retry", attempt=n, reason=type(e).__name__ + (f" {code}" if code else ""),
+                              delay_s=round(delay, 2))
+
+        try:
+            resp = with_retries(once, attempts=MODEL_ATTEMPTS, base_delay=self.settings.retry_base_delay,
+                                retry_on=_transient_model_error, on_retry=on_retry)
+        except openai.APIConnectionError as e:  # includes APITimeoutError
+            raise self._unavailable(e) from e
+        except openai.APIStatusError as e:
+            if _transient_model_error(e):
+                raise self._unavailable(e) from e
+            raise
         latency = int((time.perf_counter() - start) * 1000)
         msg = resp.choices[0].message
         calls = [{"id": c.id, "name": c.function.name, "arguments": c.function.arguments}

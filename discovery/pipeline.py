@@ -167,7 +167,7 @@ def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None) -> Run
     tracer = Tracer(run_dir, load_pricing())
     llm = llm or LLMClient(settings, tracer)
     counter = _Counter()
-    graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings), tracer, settings.max_research_steps,
+    graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings, tracer), tracer, settings.max_research_steps,
                                    counter)
     state = graph.invoke({"notes": [f"input warning: {w}" for w in bundle.warnings]})
 

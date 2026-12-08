@@ -28,7 +28,7 @@ class StubCompletions:
 
 def _client(tmp_path, stub):
     t = Tracer(tmp_path / "r", {"claude/sonnet": {"in": 2.0, "out": 10.0}})
-    c = LLMClient(Settings(), t)
+    c = LLMClient(Settings(retry_base_delay=0), t)
     c._client = SimpleNamespace(chat=SimpleNamespace(completions=stub))
     return c, t
 
@@ -121,3 +121,27 @@ def test_502_twice_is_a_model_error_not_unavailable(tmp_path):
     with pytest.raises(ModelError) as e:
         c.chat([{"role": "user", "content": "x"}], step="s")
     assert not isinstance(e.value, ModelUnavailable) and "subAPI running" not in str(e.value)
+
+
+def test_connection_error_retried_then_succeeds(tmp_path):
+    conn = lambda: openai.APIConnectionError(request=httpx.Request("POST", "http://127.0.0.1:8787/v1"))
+    stub = FlakyCompletions([conn(), conn()], _completion("ok"))
+    c, t = _client(tmp_path, stub)
+    assert c.chat([{"role": "user", "content": "x"}], step="s").content == "ok" and stub.calls == 3
+    assert len([e for e in t.events if e["kind"] == "retry"]) == 2
+
+
+def test_429_three_times_raises_unavailable(tmp_path):
+    stub = FlakyCompletions([_status(429), _status(429), _status(429)], _completion("ok"))
+    c, _ = _client(tmp_path, stub)
+    with pytest.raises(ModelUnavailable):
+        c.chat([{"role": "user", "content": "x"}], step="s")
+    assert stub.calls == 3
+
+
+def test_400_not_retried(tmp_path):
+    stub = FlakyCompletions([_status(400)], _completion("ok"))
+    c, _ = _client(tmp_path, stub)
+    with pytest.raises(openai.APIStatusError):
+        c.chat([{"role": "user", "content": "x"}], step="s")
+    assert stub.calls == 1

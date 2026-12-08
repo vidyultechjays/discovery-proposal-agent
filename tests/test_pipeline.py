@@ -90,7 +90,7 @@ def _cli(args, tmp_path, **env):
 
 
 def test_cli_model_unavailable_exits_2(tmp_path):
-    p = _cli(["run", str(FIXTURE)], tmp_path, OPENAI_BASE_URL="http://127.0.0.1:9/v1")
+    p = _cli(["run", str(FIXTURE)], tmp_path, OPENAI_BASE_URL="http://127.0.0.1:9/v1", RETRY_BASE_DELAY="0")
     assert p.returncode == 2, p.stderr
     assert "is subAPI running" in p.stderr and "Traceback" not in p.stderr
 
