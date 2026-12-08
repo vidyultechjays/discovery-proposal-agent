@@ -65,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"steps={result.steps} tokens={result.total_tokens} cost=${result.cost_usd:.4f} "
           f"latency={result.latency_ms / 1000:.1f}s")
     _print_by_step(result.trace_path)
+    if result.stopped_reason:
+        print(f"{result.stopped_reason}. Carry on with a higher cap: "
+              f"python -m discovery resume {result.run_id} --max-cost <US$>")
+        return 3
     return 0
 
 

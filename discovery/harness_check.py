@@ -125,6 +125,19 @@ def _repeated_call(work: Path) -> tuple[bool, str]:
     return ok, f"the same call was run once, refused {loops} times, then research stopped"
 
 
+def _cost_cap(work: Path) -> tuple[bool, str]:
+    from discovery import pipeline
+    pricey = ChatResult(content=KNOWN.content, tokens_in=1_000_000)  # $3 at the built-in price
+    real_pricing = pipeline.load_pricing
+    pipeline.load_pricing = lambda: {"claude/sonnet": {"in": 3.0, "out": 15.0}}
+    try:
+        result, events, _ = run(work, [pricey], max_run_cost_usd=2.0)
+    finally:
+        pipeline.load_pricing = real_pricing
+    ok = bool(result.stopped_reason) and "before find_gaps" in result.stopped_reason and result.report_path.exists()
+    return ok, f"{result.stopped_reason}; report written from what the run had; resumable (exit code 3)"
+
+
 SCENARIOS: list[Scenario] = [
     Scenario("dead tool", _dead_tool),
     Scenario("fetch timeout", _fetch_timeout),
@@ -132,6 +145,7 @@ SCENARIOS: list[Scenario] = [
     Scenario("empty result", _empty),
     Scenario("context budget", _context_budget),
     Scenario("repeated tool call", _repeated_call),
+    Scenario("cost cap", _cost_cap),
 ]
 
 

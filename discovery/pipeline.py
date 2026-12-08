@@ -24,6 +24,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 
+from discovery.budget import Budget, BudgetedLLM, BudgetExceeded
 from discovery.config import Settings
 from discovery.context import check_bundle_size, estimate_tokens, trim_tool_results
 from discovery.documents import Bundle, load_bundle
@@ -75,13 +76,20 @@ def _call_key(name: str, arguments: str) -> str:
 
 
 class _Counter:
-    def __init__(self):
+    """Counts graph steps, and copies the budget's spending into state after each node, so a resumed run
+    continues the same totals."""
+
+    def __init__(self, budget: Budget | None = None):
         self.n = 0
+        self.budget = budget
+
+    def spent(self) -> dict:
+        return {"spent_usd": self.budget.spent_usd, "model_calls": self.budget.calls} if self.budget else {}
 
     def wrap(self, fn):
         def node(state):
             self.n += 1
-            return fn(state)
+            return {**fn(state), **self.spent()}
         return node
 
 
@@ -136,6 +144,8 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
         if messages[-1]["role"] == "tool":
             if s.get("repeats", 0) >= MAX_REPEATS:
                 notes.append("stopped: repeated tool calls")
+            elif in_reserve():
+                notes.append("research stopped early: budget reserve reached")
             elif s["steps"] >= max_steps:
                 notes.append("stopped: max_steps")
             messages.append({"role": "user", "content": FINAL_ASK})
@@ -151,8 +161,13 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
             return "tools"
         return END if s.get("raw") is not None else "finalize"
 
+    def in_reserve() -> bool:
+        return bool(counter.budget and counter.budget.in_reserve())
+
     def after_tools(s: ResearchState) -> str:
-        return "finalize" if s["steps"] >= max_steps or s.get("repeats", 0) >= MAX_REPEATS else "agent"
+        if s["steps"] >= max_steps or s.get("repeats", 0) >= MAX_REPEATS or in_reserve():
+            return "finalize"
+        return "agent"
 
     g = StateGraph(ResearchState)
     g.add_node("agent", counter.wrap(agent))
@@ -170,6 +185,10 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
     research_graph = build_research_graph(llm, tools, tracer, max_steps, counter, context_tokens)
 
     def research(s: EngagementState) -> EngagementState:
+        if counter.budget and counter.budget.in_reserve():  # keep what is left for writing the options
+            note = "research skipped: budget reserve reached"
+            tracer.event("research", "stage", findings=0, notes=[note])
+            return {"findings": [], "notes": s["notes"] + [note], **counter.spent()}
         sofar = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"])
         start: ResearchState = {
             "messages": [{"role": "system", "content": RESEARCH_PROMPT},
@@ -181,7 +200,7 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
             notes.append("research unavailable")
         findings = to_findings(out["raw"] or [])
         tracer.event("research", "stage", findings=len(findings), notes=notes)
-        return {"findings": findings, "notes": s["notes"] + notes}
+        return {"findings": findings, "notes": s["notes"] + notes, **counter.spent()}
 
     def report(s: EngagementState) -> EngagementState:
         brief = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"], findings=s["findings"],
@@ -248,7 +267,7 @@ def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None, *, aut
     run_id = _new_run_id(settings.runs_dir, bundle.name)
     first = {"bundle_dir": str(Path(bundle_dir).resolve()), "auto_approve": auto_approve,
              "notes": [f"input warning: {w}" for w in bundle.warnings]}
-    return _drive(run_id, bundle, settings, llm, first)
+    return _drive(run_id, bundle, settings, llm, first, spent=(0.0, 0))
 
 
 def _saved_values(settings: Settings, run_id: str) -> dict:
@@ -270,17 +289,21 @@ def resume_engagement(run_id: str, settings: Settings, llm: Any = None, *, auto_
         return _result(run_id, bundle, values, Tracer(run_dir, load_pricing()), steps=0, latency_ms=0,
                        already_finished=True)
     graph_input = Command(resume=decision) if decision is not None else None
-    update = {"auto_approve": True} if auto_approve else {}
-    return _drive(run_id, bundle, settings, llm, graph_input, update=update)
+    update = {"stopped_reason": None, **({"auto_approve": True} if auto_approve else {})}
+    caps = {k: v for k, v in (("max_run_cost_usd", max_cost), ("max_run_model_calls", max_calls)) if v is not None}
+    return _drive(run_id, bundle, settings.model_copy(update=caps), llm, graph_input, update=update,
+                  spent=(values.get("spent_usd", 0.0), values.get("model_calls", 0)))
 
 
 def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_input: Any, *,
-           update: dict | None = None) -> RunResult:
+           spent: tuple[float, int], update: dict | None = None) -> RunResult:
     started = time.perf_counter()
     run_dir = Path(settings.runs_dir) / run_id
-    tracer = Tracer(run_dir, load_pricing())
-    llm = llm or LLMClient(settings, tracer)
-    counter = _Counter()
+    pricing = load_pricing()
+    tracer = Tracer(run_dir, pricing)
+    budget = Budget(settings.max_run_cost_usd, settings.max_run_model_calls, spent_usd=spent[0], calls=spent[1])
+    llm = BudgetedLLM(llm or LLMClient(settings, tracer), budget, pricing, settings.model, tracer)
+    counter = _Counter(budget)
     config = {"configurable": {"thread_id": run_id}}
     with open_checkpointer(settings.runs_dir) as saver:
         graph = build_engagement_graph(bundle, llm, build_tools(bundle, settings, tracer), tracer,
@@ -288,9 +311,31 @@ def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_inpu
                                        checkpointer=saver)
         if update:
             graph.update_state(config, update)
-        graph.invoke(graph_input, config)
+        try:
+            graph.invoke(graph_input, config)
+        except BudgetExceeded as e:
+            snapshot = graph.get_state(config)
+            nxt = snapshot.next[0] if snapshot.next else "the end"
+            reason = f"stopped: {e.reason} reached before {nxt}"
+            tracer.event("budget", "budget", stopped=reason, spent_usd=round(budget.spent_usd, 6),
+                         model_calls=budget.calls)
+            graph.update_state(config, {"stopped_reason": reason, "review": "not reviewed: stopped early",
+                                        **counter.spent()})
+            values = dict(graph.get_state(config).values)
+            return _finish_stopped(run_id, bundle, values, tracer, counter.n,
+                                   int((time.perf_counter() - started) * 1000))
         values = graph.get_state(config).values
     return _finish(run_id, bundle, values, tracer, counter.n, int((time.perf_counter() - started) * 1000))
+
+
+def _finish_stopped(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int,
+                    latency_ms: int) -> RunResult:
+    """A cap was hit: write the report from what the run had, with the reason in the run notes. The saved
+    state keeps no report, so `resume` can carry on from where it stopped."""
+    values["notes"] = list(values.get("notes", [])) + [values["stopped_reason"]]
+    brief = Brief(bundle=bundle.name, known=values.get("known", []), unknown=values.get("unknown", []),
+                  findings=values.get("findings", []), options=values.get("options", []), notes=values["notes"])
+    return _finish(run_id, bundle, {**values, "report": render_report(brief)}, tracer, steps, latency_ms)
 
 
 def _finish(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int, latency_ms: int) -> RunResult:
