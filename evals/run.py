@@ -25,7 +25,10 @@ def find_cases(dirs: list[Path]) -> list[Path]:
 def run_eval(dirs: list[Path], settings: Settings, results_dir: Path = Path("evals/results"),
              run_fn=None, judge=None) -> Path:
     if run_fn is None:
-        from discovery.pipeline import run_engagement as run_fn
+        from functools import partial
+
+        from discovery.pipeline import run_engagement
+        run_fn = partial(run_engagement, auto_approve=True)  # nobody is there to review during an eval
     stamp = time.strftime("%Y%m%d-%H%M%S")
     if judge is None:
         from discovery.llm import LLMClient

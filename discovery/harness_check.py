@@ -50,12 +50,13 @@ def make_bundle(work: Path) -> Path:
     return work / "bundle"
 
 
-def run(work: Path, turns: list[ChatResult], *, llm: FakeLLM | None = None, **settings_kw):
+def run(work: Path, turns: list[ChatResult], *, llm: FakeLLM | None = None, auto_approve: bool = True,
+        **settings_kw):
     """Run the real pipeline on the built-in bundle with a fake model. Returns (result, events, transcript).
     Pass `llm` to inspect the requests the fake model received (its `calls`)."""
     from discovery.pipeline import run_engagement
     kw = {"runs_dir": work / "runs", "retry_base_delay": 0, "max_research_steps": 4, **settings_kw}
-    result = run_engagement(make_bundle(work), Settings(**kw), llm=llm or FakeLLM(turns))
+    result = run_engagement(make_bundle(work), Settings(**kw), llm=llm or FakeLLM(turns), auto_approve=auto_approve)
     events = [json.loads(x) for x in result.trace_path.read_text(encoding="utf-8").splitlines()]
     tpath = result.trace_path.parent / "transcript.jsonl"
     transcript = [json.loads(x) for x in tpath.read_text(encoding="utf-8").splitlines()] if tpath.exists() else []
@@ -146,7 +147,22 @@ SCENARIOS: list[Scenario] = [
     Scenario("context budget", _context_budget),
     Scenario("repeated tool call", _repeated_call),
     Scenario("cost cap", _cost_cap),
+    Scenario("no reviewer", lambda w: _no_reviewer(w)),
+    Scenario("auto-approve", lambda w: _auto_approve(w)),
 ]
+
+
+def _no_reviewer(work: Path) -> tuple[bool, str]:
+    result, _, _ = run(work, script(tool_call("list_documents", {})), auto_approve=False)
+    ok = result.awaiting_review and not result.report_path.exists() and len(result.brief.options) == 2
+    return ok, "paused before the brief was final; state saved; nothing approved on anyone's behalf (exit code 4)"
+
+
+def _auto_approve(work: Path) -> tuple[bool, str]:
+    result, events, _ = run(work, script(tool_call("list_documents", {})), auto_approve=True)
+    ok = result.review == "auto-approved (no reviewer)" and any(e["kind"] == "review" for e in events) \
+        and "auto-approved" in result.report_path.read_text(encoding="utf-8")
+    return ok, "approved in advance; the report and trace say no one reviewed it"
 
 
 def run_all(work_dir: Path) -> list[tuple[str, bool, str]]:

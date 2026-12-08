@@ -107,12 +107,15 @@ def find_gaps(bundle: Bundle, known: list[KnownItem], llm, tracer: Tracer) -> li
 
 
 def generate_options(bundle: Bundle, known: list[KnownItem], unknown: list[UnknownItem],
-                     findings: list[Finding], llm, tracer: Tracer) -> list[Option]:
+                     findings: list[Finding], llm, tracer: Tracer, feedback: str | None = None) -> list[Option]:
     ctx = "\n".join([
         "Known (client-stated):", *(f"- {k.id} [{k.kind}] {k.text}" for k in known),
         "", "Unknown:", *(f"- {u.id} [{u.kind}] {u.text}" for u in unknown),
         "", "Research findings (public web, not client-stated):", *(f"- {f.id} {f.text} ({f.url})" for f in findings),
     ])
+    if feedback:
+        ctx += ("\n\nThe reviewer rejected the previous options with this feedback. Write new options that "
+                f"answer it:\n{feedback}")
     out = _json_call(llm, [{"role": "system", "content": _prompt("generate_options")},
                            {"role": "user", "content": ctx}], _OptionsOut, "generate_options")
     valid_ids = {k.id for k in known} | {f.id for f in findings}
@@ -125,7 +128,12 @@ def render_report(brief: Brief) -> str:
     def cites(cs):
         return " ".join(f"[{c.doc_id}:{c.line}]" for c in cs)
 
-    lines = [f"# Discovery brief: {brief.bundle}", "", "## Known", ""]
+    lines = [f"# Discovery brief: {brief.bundle}", ""]
+    if brief.review:
+        parts = [brief.review] + ([f"recommended {brief.recommended}"] if brief.recommended else []) \
+            + ([f"note: {brief.review_note}"] if brief.review_note else [])
+        lines += [f"**Review:** {' · '.join(parts)}", ""]
+    lines += ["## Known", ""]
     lines += [f"- **{k.kind}**: {k.text} {cites(k.citations)}" for k in brief.known] or ["- (nothing extracted)"]
     lines += ["", "## Unknown & questions", ""]
     lines += [f"- **{u.kind}**: {u.text} {cites(u.citations)}".rstrip() for u in brief.unknown] or ["- (none)"]

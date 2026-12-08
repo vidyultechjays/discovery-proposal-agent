@@ -226,7 +226,8 @@ class App:
         if self.run_fn is not None:
             return self.run_fn(bundle_dir, settings)
         from discovery.pipeline import run_engagement
-        return run_engagement(bundle_dir, settings)
+        # A background thread has no terminal to ask in; the brief says "auto-approved (no reviewer)".
+        return run_engagement(bundle_dir, settings, auto_approve=True)
 
     def start_job(self, files: list[dict]) -> dict:
         with self._lock:

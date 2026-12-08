@@ -52,6 +52,9 @@ class Brief(BaseModel):
     findings: list[Finding] = []
     options: list[Option] = []
     notes: list[str] = []
+    review: str | None = None  # e.g. "approved (dropped O3)", "auto-approved (no reviewer)", "rejected"
+    review_note: str = ""
+    recommended: str | None = None
 
 
 class RunResult(BaseModel):

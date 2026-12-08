@@ -43,7 +43,7 @@ def settings(tmp_path, monkeypatch):
 
 def test_end_to_end_writes_report_brief_trace(settings):
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("web_search", {"query": "agentic commerce"}), FINDINGS, OPTIONS])
-    result = run_engagement(FIXTURE, settings, llm=llm)
+    result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
 
     assert result.report_path.exists() and result.trace_path.exists()
     brief_file = result.report_path.parent / "brief.json"
@@ -64,7 +64,7 @@ def test_end_to_end_writes_report_brief_trace(settings):
 
 def test_research_tool_result_is_fed_back_to_model(settings):
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS, OPTIONS])
-    run_engagement(FIXTURE, settings, llm=llm)
+    run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     research_calls = [c for c in llm.calls if c["step"] == "research"]
     assert len(research_calls) == 2 and research_calls[0]["tools"]
     last = research_calls[1]["messages"]
@@ -76,7 +76,7 @@ def test_research_stops_at_max_steps_then_forces_json(settings):
     settings.max_research_steps = 2
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}, 1), tool_call("read_document", {"doc_id": "01-notes"}, 2),
                    FINDINGS, OPTIONS])
-    result = run_engagement(FIXTURE, settings, llm=llm)
+    result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     assert "stopped: max_steps" in result.brief.notes
     final = [c for c in llm.calls if c["step"] == "research_final"]
     assert len(final) == 1 and final[0]["json_mode"] is True and not final[0]["tools"]
@@ -105,7 +105,7 @@ def test_cli_empty_bundle_exits_2(tmp_path):
 def test_first_research_turn_requires_a_tool_call(settings):
     # live bug: the model sometimes answered {"findings": []} on turn 1 without researching at all
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS, OPTIONS])
-    run_engagement(FIXTURE, settings, llm=llm)
+    run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     research = [c for c in llm.calls if c["step"] == "research"]
     assert research[0]["tool_choice"] == "required"
     assert research[1]["tool_choice"] is None
@@ -120,7 +120,7 @@ def test_repeated_call_not_executed(settings, monkeypatch):
         {"title": "A", "href": "https://x.example/a", "body": "b"}])
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("web_search", {"query": "x"}, 1), tool_call("web_search", {"query": "x"}, 2),
                    FINDINGS, OPTIONS])
-    result = run_engagement(FIXTURE, settings, llm=llm)
+    result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     assert searches == ["x"]
     second = [c for c in llm.calls if c["step"] == "research"][2]["messages"][-1]
     assert second["role"] == "tool" and second["content"] == LOOP_MSG.format(name="web_search", turn=1)
@@ -132,7 +132,7 @@ def test_three_repeats_end_research(settings):
     settings.max_research_steps = 8
     same = [tool_call("list_documents", {}, i) for i in range(1, 5)]
     llm = FakeLLM([KNOWN, UNKNOWN, *same, FINDINGS, OPTIONS])
-    result = run_engagement(FIXTURE, settings, llm=llm)
+    result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     assert "stopped: repeated tool calls" in result.brief.notes
     assert len([c for c in llm.calls if c["step"] == "research"]) == 4
     assert len([c for c in llm.calls if c["step"] == "research_final"]) == 1

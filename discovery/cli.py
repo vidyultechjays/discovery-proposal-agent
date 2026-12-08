@@ -25,6 +25,16 @@ def main(argv: list[str] | None = None) -> int:
     res.add_argument("run_id")
     res.add_argument("--max-cost", type=float, help="raise the run's cost cap (US$, whole run)")
     res.add_argument("--max-calls", type=int, help="raise the run's model-call cap (whole run)")
+    for p in (run, res):
+        p.add_argument("--auto-approve", action="store_true",
+                       help="approve the options without asking (for automated runs; the report says so)")
+    rv = sub.add_parser("review", help="approve, drop or reject the options of a run that is awaiting review")
+    rv.add_argument("run_id")
+    act = rv.add_mutually_exclusive_group()
+    act.add_argument("--approve", action="store_true")
+    act.add_argument("--drop", nargs="+", metavar="ID", help="option ids to drop, e.g. O2 O3")
+    act.add_argument("--reject", metavar="FEEDBACK", help="reject the options and say what should change")
+    rv.add_argument("--recommend", metavar="ID", help="the option to recommend in the proposal")
     gen = sub.add_parser("gen", help="generate a synthetic eval case (documents + answer key)")
     gen.add_argument("--company", required=True, help="a real public company that is not a Techjays client")
     gen.add_argument("--scenario", required=True)
@@ -43,16 +53,30 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "harness-check":
         return _harness_check()
 
-    from discovery.pipeline import RunNotFound, resume_engagement, run_engagement  # keep `--help` fast
+    from discovery import pipeline as P  # keep `--help` fast
+    from discovery.review import prompt_review
     settings = load_settings()
     if getattr(args, "fault", None):
         settings = settings.model_copy(update={"fault": args.fault})
+    auto = getattr(args, "auto_approve", False)
     try:
         if args.command == "resume":
-            result = resume_engagement(args.run_id, settings, max_cost=args.max_cost, max_calls=args.max_calls)
+            result = P.resume_engagement(args.run_id, settings, auto_approve=auto, max_cost=args.max_cost,
+                                         max_calls=args.max_calls)
+        elif args.command == "review":
+            decision = _flag_decision(args)
+            result = P.resume_engagement(args.run_id, settings, require_awaiting=True,
+                                         decision=decision.model_dump() if decision else None)
         else:
-            result = run_engagement(args.bundle_dir, settings)
-    except (ModelUnavailable, BundleError, RunNotFound) as e:
+            result = P.run_engagement(args.bundle_dir, settings, auto_approve=auto)
+        while result.awaiting_review:  # ask in the terminal; with nobody there, save and say how to carry on
+            d = prompt_review(result.brief.options, len(result.brief.known), len(result.brief.unknown)) \
+                if sys.stdin.isatty() else None
+            if d is None:
+                print(f"awaiting review: python -m discovery review {result.run_id}")
+                return 4
+            result = P.resume_engagement(result.run_id, settings, decision=d.model_dump())
+    except (ModelUnavailable, BundleError, P.RunNotFound, P.NotAwaitingReview, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     except (StageError, ModelError) as e:
@@ -70,6 +94,18 @@ def main(argv: list[str] | None = None) -> int:
               f"python -m discovery resume {result.run_id} --max-cost <US$>")
         return 3
     return 0
+
+
+def _flag_decision(args):
+    """A review decision from command-line flags, or None to ask in the terminal."""
+    from discovery.review import ReviewDecision
+    if args.reject is not None:
+        return ReviewDecision(action="reject", feedback=args.reject)
+    if args.drop:
+        return ReviewDecision(action="drop", drop=args.drop, recommended=args.recommend)
+    if args.approve or args.recommend:
+        return ReviewDecision(action="approve", recommended=args.recommend)
+    return None
 
 
 def _harness_check() -> int:

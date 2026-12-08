@@ -22,7 +22,7 @@ from typing import Any, TypedDict
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command
+from langgraph.types import Command, interrupt
 
 from discovery.budget import Budget, BudgetedLLM, BudgetExceeded
 from discovery.config import Settings
@@ -30,6 +30,7 @@ from discovery.context import check_bundle_size, estimate_tokens, trim_tool_resu
 from discovery.documents import Bundle, load_bundle
 from discovery.llm import LLMClient
 from discovery.raw_loop import FINAL_ASK, PROMPT as RESEARCH_PROMPT, _context, _parse_findings, to_findings
+from discovery.review import MAX_REJECT_ROUNDS, ReviewDecision, apply_decision, review_label
 from discovery.schemas import Brief, Finding, KnownItem, Option, RunResult, UnknownItem
 from discovery.stages import extract_known_with_proposed, find_gaps, generate_options, render_report
 from discovery.tools import ToolSpec, build_tools, call_tool, openai_tool_defs
@@ -42,6 +43,10 @@ class EngagementState(TypedDict, total=False):
     spent_usd: float
     model_calls: int
     review: str | None
+    review_note: str
+    recommended: str | None
+    review_rounds: int
+    feedback: str | None
     stopped_reason: str | None
     known: list[KnownItem]
     proposed_known: list[KnownItem]
@@ -202,9 +207,30 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
         tracer.event("research", "stage", findings=len(findings), notes=notes)
         return {"findings": findings, "notes": s["notes"] + notes, **counter.spent()}
 
+    def review(s: EngagementState) -> EngagementState:
+        """Pause for a person before the brief is final. With auto-approve, approve without asking."""
+        if s.get("auto_approve"):
+            d = ReviewDecision(action="approve", reviewer="auto")
+        else:
+            d = ReviewDecision(**interrupt({"options": [o.model_dump() for o in s["options"]],
+                                            "known": len(s["known"]), "unknown": len(s["unknown"])}))
+        tracer.event("review", "review", action=d.action, dropped=d.drop, recommended=d.recommended,
+                     reviewer=d.reviewer, round=s.get("review_rounds", 0) + 1)
+        if d.action == "reject":
+            rounds = s.get("review_rounds", 0) + 1
+            if rounds >= MAX_REJECT_ROUNDS:
+                return {"review": "rejected", "review_rounds": rounds, "review_note": d.feedback}
+            return {"review": None, "review_rounds": rounds, "feedback": d.feedback}
+        return {"options": apply_decision(s["options"], d), "review": review_label(d),
+                "recommended": d.recommended, "review_note": d.feedback}
+
+    def after_review(s: EngagementState) -> str:
+        return "generate_options" if s.get("review") is None else "render_report"
+
     def report(s: EngagementState) -> EngagementState:
         brief = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"], findings=s["findings"],
-                      options=s["options"], notes=s["notes"])
+                      options=s["options"], notes=s["notes"], review=s.get("review"),
+                      review_note=s.get("review_note", ""), recommended=s.get("recommended"))
         text = render_report(brief)
         tracer.event("render_report", "stage", chars=len(text))
         return {"report": text}
@@ -218,19 +244,26 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
     g.add_node("find_gaps", counter.wrap(lambda s: {"unknown": find_gaps(bundle, s["known"], llm, tracer)}))
     g.add_node("research", research)  # its inner nodes are counted
     g.add_node("generate_options", counter.wrap(lambda s: {"options": generate_options(
-        bundle, s["known"], s["unknown"], s["findings"], llm, tracer)}))
+        bundle, s["known"], s["unknown"], s["findings"], llm, tracer, feedback=s.get("feedback"))}))
+    g.add_node("review", counter.wrap(review))
     g.add_node("render_report", counter.wrap(report))
-    order = ["extract_known", "find_gaps", "research", "generate_options", "render_report"]
+    order = ["extract_known", "find_gaps", "research", "generate_options", "review"]
     g.add_edge(START, order[0])
     for a, b in zip(order, order[1:]):
         g.add_edge(a, b)
-    g.add_edge(order[-1], END)
+    g.add_conditional_edges("review", after_review, ["generate_options", "render_report"])
+    g.add_edge("render_report", END)
     return g.compile(checkpointer=checkpointer)
 
 
 # Our own types stored in saved state; anything else in a checkpoint is refused when it is loaded.
 SAVED_TYPES = [("discovery.schemas", n) for n in
                ("KnownItem", "UnknownItem", "Finding", "Option", "Citation", "Proposal", "ProposalSection")]
+
+
+class NotAwaitingReview(Exception):
+    def __init__(self, run_id: str):
+        super().__init__(f"run {run_id} is not awaiting review")
 
 
 class RunNotFound(Exception):
@@ -278,11 +311,22 @@ def _saved_values(settings: Settings, run_id: str) -> dict:
     return saved.checkpoint["channel_values"]
 
 
+def awaiting_review(values: dict) -> bool:
+    """Options exist and nobody has decided on them yet (and the run did not stop on a cap)."""
+    return bool(values.get("options")) and values.get("review") is None and "report" not in values \
+        and not values.get("stopped_reason")
+
+
 def resume_engagement(run_id: str, settings: Settings, llm: Any = None, *, auto_approve: bool = False,
-                      decision: Any = None, max_cost: float | None = None,
-                      max_calls: int | None = None) -> RunResult:
-    """Carry on a saved run from its last finished stage: after a crash, a cap, or a review pause."""
+                      decision: Any = None, max_cost: float | None = None, max_calls: int | None = None,
+                      require_awaiting: bool = False) -> RunResult:
+    """Carry on a saved run from its last finished stage: after a crash, a cap, or a review pause.
+    `decision` is a ReviewDecision as a dict; it is checked against the saved options before anything runs."""
     values = _saved_values(settings, run_id)
+    if require_awaiting and not awaiting_review(values):
+        raise NotAwaitingReview(run_id)
+    if decision is not None:
+        apply_decision(values.get("options", []), ReviewDecision(**decision))  # ValueError before any work
     bundle = load_bundle(Path(values["bundle_dir"]))
     run_dir = Path(settings.runs_dir) / run_id
     if "report" in values and (run_dir / "report.md").exists():
@@ -324,8 +368,12 @@ def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_inpu
             values = dict(graph.get_state(config).values)
             return _finish_stopped(run_id, bundle, values, tracer, counter.n,
                                    int((time.perf_counter() - started) * 1000))
-        values = graph.get_state(config).values
-    return _finish(run_id, bundle, values, tracer, counter.n, int((time.perf_counter() - started) * 1000))
+        snapshot = graph.get_state(config)
+        values = snapshot.values
+    latency = int((time.perf_counter() - started) * 1000)
+    if snapshot.next:  # paused at the review: nothing final to write yet
+        return _result(run_id, bundle, values, tracer, counter.n, latency, awaiting_review=True)
+    return _finish(run_id, bundle, values, tracer, counter.n, latency)
 
 
 def _finish_stopped(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int,
@@ -334,7 +382,8 @@ def _finish_stopped(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, s
     state keeps no report, so `resume` can carry on from where it stopped."""
     values["notes"] = list(values.get("notes", [])) + [values["stopped_reason"]]
     brief = Brief(bundle=bundle.name, known=values.get("known", []), unknown=values.get("unknown", []),
-                  findings=values.get("findings", []), options=values.get("options", []), notes=values["notes"])
+                  findings=values.get("findings", []), options=values.get("options", []), notes=values["notes"],
+                  review=values.get("review"))
     return _finish(run_id, bundle, {**values, "report": render_report(brief)}, tracer, steps, latency_ms)
 
 
@@ -351,7 +400,8 @@ def _result(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: in
             **flags) -> RunResult:
     brief = Brief(bundle=bundle.name, known=values.get("known", []), proposed_known=values.get("proposed_known", []),
                   unknown=values.get("unknown", []), findings=values.get("findings", []),
-                  options=values.get("options", []), notes=values.get("notes", []))
+                  options=values.get("options", []), notes=values.get("notes", []), review=values.get("review"),
+                  review_note=values.get("review_note", ""), recommended=values.get("recommended"))
     t = tracer.totals()
     return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=tracer.run_dir / "report.md",
                      total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"], latency_ms=latency_ms,
