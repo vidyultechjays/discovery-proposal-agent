@@ -11,12 +11,13 @@ class BudgetExceeded(Exception):
 
 
 class Budget:
-    """Spending so far against the run's caps. A reserve (20% of the cost cap and 2 calls by default) is kept
-    for the closing calls: research stops early when it reaches the reserve, so options can still be written.
+    """Spending so far against the run's caps. A reserve (20% of the cost cap and 3 calls by default) is kept
+    for the closing calls (research_final, generate_options, write_proposal): research stops early when it
+    reaches the reserve, so options and the proposal can still be written.
     Only the full cap stops the run."""
 
     def __init__(self, max_cost_usd: float, max_calls: int, *, spent_usd: float = 0.0, calls: int = 0,
-                 reserve_fraction: float = 0.2, reserve_calls: int = 2):
+                 reserve_fraction: float = 0.2, reserve_calls: int = 3):
         self.max_cost_usd, self.max_calls = max_cost_usd, max_calls
         self.spent_usd, self.calls = spent_usd, calls
         self.reserve_fraction, self.reserve_calls = reserve_fraction, reserve_calls

@@ -173,9 +173,10 @@ def review_state(runs_dir: Path, run_id: str) -> dict | None:
 
 
 def _status(runs_dir: Path, d: Path) -> str:
-    if (d / "brief.json").exists():
-        return "done"
-    return "awaiting_review" if review_state(runs_dir, d.name) else "incomplete"
+    """A paused run counts as awaiting review even if an earlier, stopped part of it wrote a brief."""
+    if review_state(runs_dir, d.name):
+        return "awaiting_review"
+    return "done" if (d / "brief.json").exists() else "incomplete"
 
 
 def list_runs(runs_dir: Path) -> list[dict]:
@@ -224,8 +225,8 @@ def load_run(runs_dir: Path, run_id: str, bundle_roots: list[Path]) -> dict:
     brief = json.loads(brief_path.read_text(encoding="utf-8")) if brief_path.exists() else None
     events = _read_trace(d)
     bundle = (brief or {}).get("bundle") or _bundle_name(run_id)
-    review = None if brief else review_state(runs_dir, run_id)
-    status = "done" if brief else ("awaiting_review" if review else "incomplete")
+    review = review_state(runs_dir, run_id)
+    status = "awaiting_review" if review else ("done" if brief else "incomplete")
     return {"id": run_id, "bundle": bundle, "status": status, "brief": brief, "review": review,
             "trace": events, "totals": _totals(events), "documents": _documents(bundle, bundle_roots)}
 

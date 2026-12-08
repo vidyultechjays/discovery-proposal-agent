@@ -160,12 +160,20 @@ def write_proposal(known: list[KnownItem], unknown: list[UnknownItem], findings:
     return Proposal(recommended_option=rec, sections=sections)
 
 
-def render_proposal(p: Proposal, bundle_name: str) -> str:
+def render_proposal(p: Proposal, bundle_name: str, review: str | None = None,
+                    options: list[Option] | None = None) -> str:
+    reviewed = bool(review) and not review.startswith("auto-approved")
+    who = ("Written by an agent; the options were approved by a reviewer. Check it before sending." if reviewed
+           else "Written by an agent; not reviewed by a person. Check it carefully before sending.")
+    title = next((o.title for o in options or [] if o.id == p.recommended_option), None)
+    rec = f"{p.recommended_option}. {title}" if title else p.recommended_option
     lines = [f"# Proposal draft: {bundle_name}", "",
-             "*Draft for discussion, prepared after our discovery meeting. Written by an agent and approved "
-             "by a reviewer; check it before sending.*", "", f"Recommended option: {p.recommended_option}", ""]
+             f"*Draft for discussion, prepared after our discovery meeting. {who}*", "",
+             f"Recommended option: {rec}", ""]
     for s in p.sections:
         lines += [f"## {s.title}", "", s.body, ""]
+        if s.based_on:
+            lines += [f"*Sources: {', '.join(s.based_on)}*", ""]
     return "\n".join(lines)
 
 

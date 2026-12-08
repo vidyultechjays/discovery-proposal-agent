@@ -76,8 +76,18 @@ class ResearchState(TypedDict, total=False):
     repeats: int
 
 
+STOPPED_EARLY = "not reviewed: stopped early"
 LOOP_MSG = "ERROR: {name}: you already ran this exact call on turn {turn}. Use that result, or try a different call."
 MAX_REPEATS = 3
+
+
+def _was_trimmed(messages: list[dict], key: str) -> bool:
+    """True when the earlier result of this exact call was trimmed out of the request, so the model
+    may fetch it again."""
+    ids = {c["id"] for m in messages if m.get("role") == "assistant" for c in m.get("tool_calls") or []
+           if _call_key(c["function"]["name"], c["function"]["arguments"]) == key}
+    return any(m.get("role") == "tool" and m.get("tool_call_id") in ids and
+               str(m.get("content", "")).startswith("[trimmed:") for m in messages)
 
 
 def _call_key(name: str, arguments: str) -> str:
@@ -140,7 +150,7 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
         seen, repeats = dict(s.get("seen") or {}), s.get("repeats", 0)
         for c in s["pending"]:
             key = _call_key(c["name"], c["arguments"])
-            if key in seen:  # the same tool with the same arguments: don't run it again
+            if key in seen and not _was_trimmed(messages, key):  # same tool, same arguments: don't rerun
                 repeats += 1
                 res = LOOP_MSG.format(name=c["name"], turn=seen[key])
                 tracer.event("research", "loop", tool=c["name"], args=c["arguments"], first_turn=seen[key],
@@ -310,19 +320,39 @@ def open_checkpointer(runs_dir: Path):
     Path(runs_dir).mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(Path(runs_dir) / "checkpoints.sqlite"), check_same_thread=False, timeout=30)
     try:
-        conn.execute("PRAGMA journal_mode=WAL")
+        _ensure_wal(conn)
         yield SqliteSaver(conn, serde=JsonPlusSerializer(allowed_msgpack_modules=SAVED_TYPES))
     finally:
         conn.close()
 
 
+def _ensure_wal(conn: sqlite3.Connection, tries: int = 50) -> None:
+    """Switch the database to WAL once. Switching needs an exclusive lock and doesn't wait on the busy
+    timeout, so two runs opening a fresh database together retry briefly instead of failing."""
+    for _ in range(tries):
+        try:
+            if conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal":
+                return
+            conn.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError:
+            time.sleep(0.1)
+    raise sqlite3.OperationalError("could not switch checkpoints.sqlite to WAL mode (database busy)")
+
+
 def _new_run_id(runs_dir: Path, bundle_name: str) -> str:
+    """A new run id, claimed by creating its folder, so two runs in the same second never share one
+    (the id is also the saved state's key)."""
     base = f"{time.strftime('%Y%m%d-%H%M%S')}-{bundle_name}"
+    Path(runs_dir).mkdir(parents=True, exist_ok=True)
     run_id, n = base, 1
-    while (Path(runs_dir) / run_id).exists():  # never reuse a run id: it is also the saved state's key
-        n += 1
-        run_id = f"{base}-{n}"
-    return run_id
+    while True:
+        try:
+            (Path(runs_dir) / run_id).mkdir()
+            return run_id
+        except FileExistsError:
+            n += 1
+            run_id = f"{base}-{n}"
 
 
 def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None, *, auto_approve: bool = False) -> RunResult:
@@ -366,6 +396,8 @@ def resume_engagement(run_id: str, settings: Settings, llm: Any = None, *, auto_
                        already_finished=True)
     graph_input = Command(resume=decision) if decision is not None else None
     update = {"stopped_reason": None, **({"auto_approve": True} if auto_approve else {})}
+    if values.get("review") == STOPPED_EARLY:  # the stop is over; the review is still to come
+        update["review"] = None
     caps = {k: v for k, v in (("max_run_cost_usd", max_cost), ("max_run_model_calls", max_calls)) if v is not None}
     return _drive(run_id, bundle, settings.model_copy(update=caps), llm, graph_input, update=update,
                   spent=(values.get("spent_usd", 0.0), values.get("model_calls", 0)))
@@ -425,7 +457,7 @@ def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_inpu
             tracer.event("budget", "budget", stopped=reason, spent_usd=round(budget.spent_usd, 6),
                          model_calls=budget.calls)
             graph.update_state(config, {"stopped_reason": reason,
-                                        "review": snapshot.values.get("review") or "not reviewed: stopped early",
+                                        "review": snapshot.values.get("review") or STOPPED_EARLY,
                                         **counter.spent()})
             values = dict(graph.get_state(config).values)
             return _finish_stopped(run_id, bundle, values, tracer, counter.n,
@@ -454,7 +486,7 @@ def _finish(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: in
     result = _result(run_id, bundle, values, tracer, steps, latency_ms)
     result.report_path.write_text(values["report"], encoding="utf-8")
     if result.brief.proposal and not values.get("stopped_reason"):
-        (run_dir / "proposal.md").write_text(render_proposal(result.brief.proposal, bundle.name), encoding="utf-8")
+        (run_dir / "proposal.md").write_text(render_proposal(result.brief.proposal, bundle.name, result.brief.review, result.brief.options), encoding="utf-8")
     (run_dir / "brief.json").write_text(result.brief.model_dump_json(indent=2), encoding="utf-8")
     tracer.run_summary(stopped_reason=values.get("stopped_reason"), review=values.get("review"))
     return result

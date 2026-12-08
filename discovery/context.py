@@ -4,7 +4,7 @@ from __future__ import annotations
 from discovery.documents import Bundle, BundleError
 
 TRIM_STUB = ("[trimmed: {n} characters of tool output, to stay under the context budget. "
-             "The full text is in transcript.jsonl.]")
+             "Call the same tool again if you need this text.]")
 CHARS_PER_TOKEN = 4  # rough rule for English text; the reported prompt_tokens are the real number
 
 

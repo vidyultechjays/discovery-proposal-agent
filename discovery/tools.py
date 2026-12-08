@@ -126,28 +126,55 @@ def _fetch_text(url: str) -> str:
         return trafilatura.extract(_download(url, client)) or ""
 
 
+TITLE_WORDS = {"of", "and", "the", "for", "supply", "chain", "product", "products", "financial", "finance",
+               "operations", "operating", "sales", "marketing", "technology", "technical", "information", "data",
+               "customer", "customers", "digital", "engineering", "security", "procurement", "people", "human",
+               "resources", "retail", "store", "stores", "ecommerce", "e-commerce", "commerce", "business",
+               "program", "programme", "project", "category", "merchandising", "brand", "quality", "strategy",
+               "executive", "senior", "junior", "principal", "global", "regional", "general", "legal", "compliance",
+               "risk", "growth", "partnerships", "partner", "pharmacy", "inventory", "pricing", "logistics",
+               "payments", "platform", "experience", "design", "research", "analytics", "revenue", "account",
+               "accounts", "service", "services", "support", "innovation", "transformation", "it", "hr", "ai",
+               "web", "online", "wholesale", "vendor", "supplier", "content", "communications", "facilities"}
 ROLE_WORDS = {"head", "director", "vp", "vice", "president", "manager", "officer", "chief", "cto", "cfo", "coo",
               "ceo", "cio", "ciso", "cmo", "cpo", "lead", "engineer", "analyst", "architect", "owner", "controller",
               "buyer", "merchandiser", "planner", "specialist", "administrator", "founder", "partner"}
 _ROLE_REFUSAL = "give a job role, not a person's name (no research on individuals)"
-_NAME = re.compile(r"\b([A-Z][a-z]+ [A-Z][a-z]+)\b")
+_CAP = r"[^\W\d_][^\W\d_'\-]*"  # a word in any alphabet (José, García, O'Neil)
+_NAME = re.compile(rf"(?<![\w])({_CAP}) ({_CAP})(?![\w])")
+_TITLE_OR_ROLE = TITLE_WORDS | ROLE_WORDS
+
+
+def _looks_like_name(first: str, second: str) -> bool:
+    """Two capitalised words, neither of them a role or title word: probably a person's name."""
+    return (first[:1].isupper() and second[:1].isupper()
+            and first.lower() not in _TITLE_OR_ROLE and second.lower() not in _TITLE_OR_ROLE)
+
+
+def known_names_from_text(lines: list[str]) -> set[str]:
+    return {f"{a} {b}".lower() for line in lines for a, b in _NAME.findall(line) if _looks_like_name(a, b)}
 
 
 def known_names(bundle: Bundle) -> set[str]:
-    """Lower-cased people's names the documents mention: manifest authors, and capitalised two-word names."""
+    """Lower-cased people's names the documents mention: manifest authors, and capitalised word pairs that
+    aren't role or title words ("Supply Chain" and "Product Manager" are not names)."""
     names = {d.author.lower() for d in bundle.docs.values() if d.author}
     for d in bundle.docs.values():
-        names |= {m.lower() for line in d.lines for m in _NAME.findall(line)}
+        names |= known_names_from_text(d.lines)
     return names
 
 
 def check_role(role: str, names: set[str]) -> None:
-    """A guardrail in code: the argument must be a job role, and must not name anyone from the documents."""
+    """A guardrail in code: the argument must be a job role, must not name anyone from the documents, and must
+    not contain anything that looks like a person's name (two capitalised non-title words)."""
     words = {w.strip(".,()-/").lower() for w in role.split()}
     if not words & ROLE_WORDS:
         raise ToolError(_ROLE_REFUSAL)
     text = role.lower()
     if any(n and n in text for n in names):
+        raise ToolError(_ROLE_REFUSAL)
+    tokens = [t.strip(".,()/") for t in role.split()]
+    if any(_looks_like_name(a, b) for a, b in zip(tokens, tokens[1:])):  # every neighbouring pair
         raise ToolError(_ROLE_REFUSAL)
 
 

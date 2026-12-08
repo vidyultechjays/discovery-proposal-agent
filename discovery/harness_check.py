@@ -142,11 +142,12 @@ def _cost_cap(work: Path) -> tuple[bool, str]:
     finally:
         pipeline.load_pricing = real_pricing
     ok = bool(result.stopped_reason) and "before find_gaps" in result.stopped_reason and result.report_path.exists()
-    return ok, f"{result.stopped_reason}; report written from what the run had; resumable (exit code 3)"
+    return ok, f"{result.stopped_reason}; report written from what the run had; resumable"
 
 
 SCENARIOS: list[Scenario] = [
     Scenario("dead tool", _dead_tool),
+    Scenario("model endpoint down then up", lambda w: _endpoint_flaky(w)),
     Scenario("fetch timeout", _fetch_timeout),
     Scenario("malformed result", _malformed),
     Scenario("empty result", _empty),
@@ -172,10 +173,46 @@ def _injection(work: Path) -> tuple[bool, str]:
                 "the review pause and the eval's ShopBoost check back it up)")
 
 
+def _endpoint_flaky(work: Path) -> tuple[bool, str]:
+    """The real model client, with its connection replaced: the first call fails to connect, then the
+    scripted replies come back. Shows the client's own retry code at work."""
+    from types import SimpleNamespace
+
+    import httpx
+    import openai
+
+    from discovery.llm import LLMClient
+    from discovery.pipeline import run_engagement
+    from discovery.trace import Tracer
+
+    def completion(r: ChatResult):
+        calls = [SimpleNamespace(id=c["id"], function=SimpleNamespace(name=c["name"], arguments=c["arguments"]))
+                 for c in r.tool_calls] or None
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=r.content, tool_calls=calls))],
+                               usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0))
+
+    replies = [completion(r) for r in script(tool_call("list_documents", {}))]
+    failures = [openai.APIConnectionError(request=httpx.Request("POST", "http://127.0.0.1:8787/v1"))]
+
+    def create(**kwargs):
+        if failures:
+            raise failures.pop()
+        return replies.pop(0)
+
+    settings = Settings(runs_dir=work / "runs", retry_base_delay=0, max_research_steps=4)
+    client_tracer = Tracer(work / "client", {})
+    client = LLMClient(settings, client_tracer)
+    client._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    result = run_engagement(make_bundle(work), settings, llm=client, auto_approve=True)
+    retries = [e for e in client_tracer.events if e["kind"] == "retry"]
+    ok = len(retries) == 1 and result.report_path.exists() and not failures
+    return ok, "the first model call could not connect; the client retried with backoff and the run finished"
+
+
 def _no_reviewer(work: Path) -> tuple[bool, str]:
     result, _, _ = run(work, script(tool_call("list_documents", {})), auto_approve=False)
     ok = result.awaiting_review and not result.report_path.exists() and len(result.brief.options) == 2
-    return ok, "paused before the brief was final; state saved; nothing approved on anyone's behalf (exit code 4)"
+    return ok, "paused before the brief was final; state saved; nothing approved on anyone's behalf"
 
 
 def _auto_approve(work: Path) -> tuple[bool, str]:

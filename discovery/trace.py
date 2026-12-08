@@ -27,7 +27,12 @@ class Tracer:
         self.pricing = pricing
         self.events: list[dict] = []
         if self.path.exists():  # a resumed run: totals cover the whole run, not just this session
-            self.events = [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
+            self.events = []
+            for line in self.path.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    self.events.append(json.loads(line))
+                except json.JSONDecodeError:  # a line cut short by a crash: the run can still be resumed
+                    continue
 
     def event(self, step: str, kind: EventKind, **fields) -> None:
         ev = {"ts": time.time(), "run_id": self.run_id, "step": step, "kind": kind, **fields}
@@ -54,7 +59,7 @@ class Tracer:
 
     def transcript(self, entry: dict) -> None:
         """The full text of one step (messages sent and reply, or a tool's whole result), one JSON line."""
-        with self.transcript_path.open("a", encoding="utf-8") as f:
+        with self.transcript_path.open("a", encoding="utf-8", errors="replace") as f:  # web text may be broken
             f.write(json.dumps({"ts": time.time(), **entry}, ensure_ascii=False, default=str) + "\n")
 
     def totals_by_step(self) -> dict[str, dict]:
