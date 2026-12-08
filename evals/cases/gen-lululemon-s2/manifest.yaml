@@ -1,0 +1,12 @@
+01-email.md:
+  type: email
+  date: '2026-02-03'
+  author: Priya Raman
+02-notes.md:
+  type: internal_notes
+  date: '2026-02-04'
+  author: Priya Raman
+03-followup.md:
+  type: email
+  date: '2026-02-06'
+  author: Priya Raman

@@ -1,0 +1,67 @@
+company: Etsy
+scenario: 'Call transcript plus a follow-up email: an AI assistant for sellers'' listing photos; the transcript ends with
+  agreed next steps and dates (a short line), and the email changes who owns the project.'
+source: generated
+seed: 2
+facts:
+- id: F1
+  text: The assistant reviews listing photos and suggests fixes before publishing.
+  doc_id: 01-call-transcript
+  line: 5
+  quote: reviews a seller's listing photos and suggests fixes
+- id: F2
+  text: Suggestions must be optional; no photo is changed without seller approval.
+  doc_id: 01-call-transcript
+  line: 10
+  quote: We never want the tool to change a photo without the seller approving it.
+- id: F3
+  text: 'Success metric: 10% increase in listings with at least 4 photos among pilot sellers.'
+  doc_id: 01-call-transcript
+  line: 12
+  quote: at least 4 photos go up by 10% among pilot sellers
+- id: F4
+  text: Prototype budget is capped at $60,000.
+  doc_id: 01-call-transcript
+  line: 13
+  quote: Budget for the prototype phase is capped at $60,000.
+- id: F5
+  text: Priya is leaving the project; Daniel Okafor becomes day-to-day owner.
+  doc_id: 02-followup-email
+  line: 11
+  quote: Daniel Okafor will be the day-to-day owner
+- id: F6
+  text: Draft scope should now be sent to Daniel.
+  doc_id: 02-followup-email
+  line: 13
+  quote: Please send the draft scope to Daniel directly.
+- id: F7
+  text: Pilot threshold changed to fewer than 100 listings.
+  doc_id: 02-followup-email
+  line: 15
+  quote: fewer than 100 listings, not 50
+gaps:
+- id: G1
+  text: Which photo categories or product types are in scope for the pilot is not stated.
+- id: G2
+  text: Which AI models or vendors may be used and data privacy requirements for seller photos are not stated.
+- id: G3
+  text: Who approves the final scope and signs the contract after the ownership change is unclear.
+- id: G4
+  text: Technical details of the listing editor integration (APIs, platform, release process) are not given.
+- id: G5
+  text: Priya's exact move date and who covers the guidelines handoff are unclear.
+contradictions:
+- id: C1
+  text: The call said the pilot targets sellers with fewer than 50 listings; the email corrects this to fewer than 100.
+  doc_ids:
+  - 01-call-transcript
+  - 02-followup-email
+doc_requests:
+- id: R1
+  text: Internal photo quality guidelines for listings
+- id: R2
+  text: Listing editor technical documentation or integration overview
+- id: R3
+  text: Budget approval confirmation from finance
+expect:
+  min_options: 2

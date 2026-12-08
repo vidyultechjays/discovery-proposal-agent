@@ -7,6 +7,7 @@ runs/
 evals/results/*
 !evals/results/20261203-104837-claude-sonnet.json
 !evals/results/20261203-133226-claude-sonnet.json
+!evals/results/20261208-180108-claude-sonnet.json
 .superpowers/
 
 # Delivery OS maps: kept locally, not part of the project

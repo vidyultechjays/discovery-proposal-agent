@@ -1,0 +1,62 @@
+company: Lululemon
+scenario: 'Very thin bundle: one short email asking for ''something with AI for our membership program'', one concrete fact,
+  a follow-up date.'
+source: generated
+seed: 2
+facts:
+- id: F1
+  text: The request is for something with AI for the membership program.
+  doc_id: 01-email
+  line: 8
+  quote: something with AI for our membership program
+- id: F2
+  text: The requester is Priya Raman, Senior Manager, Member Experience.
+  doc_id: 01-email
+  line: 1
+  quote: Senior Manager, Member Experience
+- id: F3
+  text: No detailed brief exists yet.
+  doc_id: 01-email
+  line: 10
+  quote: I don't have a detailed brief yet.
+- id: F4
+  text: The program has about 2 million active members in North America.
+  doc_id: 02-notes
+  line: 3
+  quote: about 2 million active members in North America
+- id: F5
+  text: Any pilot must be live before the holiday season.
+  doc_id: 02-notes
+  line: 4
+  quote: Any pilot would have to be live before the holiday season.
+- id: F6
+  text: Budget has not been discussed.
+  doc_id: 02-notes
+  line: 5
+  quote: Budget has not been discussed.
+- id: F7
+  text: Follow-up call is set for 2026-02-19 at 10:00 PT.
+  doc_id: 03-followup
+  line: 8
+  quote: follow-up call on 2026-02-19 at 10:00 PT
+gaps:
+- id: G1
+  text: The business problem or goal (retention, engagement, personalization, support) is not stated.
+- id: G2
+  text: No budget range or funding status.
+- id: G3
+  text: Decision makers and stakeholders beyond Priya and her director are unknown.
+- id: G4
+  text: Existing membership platform, data sources and tech stack are not described.
+- id: G5
+  text: Success metrics and the exact pilot deadline date are not defined.
+contradictions: []
+doc_requests:
+- id: R1
+  text: 'Overview of the membership program: tiers, benefits and current member data available'
+- id: R2
+  text: Any internal documents or notes on the AI ideas discussed internally
+- id: R3
+  text: Description of current membership technology systems and data architecture
+expect:
+  min_options: 2

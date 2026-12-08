@@ -1,0 +1,67 @@
+company: Hasbro
+scenario: 'Two meeting notes a week apart: an agent that drafts retail partner sell-in summaries; the launch month changes
+  between the meetings and one agreed next step is a single short line.'
+source: generated
+seed: 2
+facts:
+- id: F1
+  text: The team writes about 40 sell-in summaries per quarter by hand.
+  doc_id: 01-notes
+  line: 6
+  quote: about 40 of these summaries per quarter
+- id: F2
+  text: Each summary takes roughly three hours to draft.
+  doc_id: 01-notes
+  line: 7
+  quote: roughly three hours to draft
+- id: F3
+  text: Initial agreed launch month was November 2026.
+  doc_id: 01-notes
+  line: 8
+  quote: Agreed launch month for the first product line is November 2026.
+- id: F4
+  text: Summaries must be human-reviewed before going to a retail partner.
+  doc_id: 01-notes
+  line: 10
+  quote: Summaries must be reviewed by a person
+- id: F5
+  text: Pilot covers three retail partners.
+  doc_id: 02-notes
+  line: 8
+  quote: the pilot will still cover three retail partners
+- id: F6
+  text: Launch moved to January 2027 due to the retail calendar review finishing later.
+  doc_id: 02-notes
+  line: 7
+  quote: Launch month moved to January 2027
+- id: F7
+  text: Source spreadsheet has inconsistent column names across product lines.
+  doc_id: 02-notes
+  line: 10
+  quote: inconsistent column names across product lines
+gaps:
+- id: G1
+  text: Which product line goes first is never resolved.
+- id: G2
+  text: No budget, success metrics, or target time per summary.
+- id: G3
+  text: Which three retail partners are in the pilot, and who owns the final sign-off.
+- id: G4
+  text: Which LLM or hosting is acceptable, and data-sharing or security constraints for sales figures.
+- id: G5
+  text: What the sample summary is needed for and when Daniel will send it (no date given).
+contradictions:
+- id: C1
+  text: The launch month is November 2026 in the first notes but January 2027 in the second.
+  doc_ids:
+  - 01-notes
+  - 02-notes
+doc_requests:
+- id: R1
+  text: Sell-in summary template and a sample completed summary
+- id: R2
+  text: The shared sales spreadsheet (or a redacted extract) showing the column inconsistencies
+- id: R3
+  text: The retail calendar review timeline
+expect:
+  min_options: 2

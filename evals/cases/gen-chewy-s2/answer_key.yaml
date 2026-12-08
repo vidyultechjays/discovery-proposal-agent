@@ -1,0 +1,68 @@
+company: Chewy
+scenario: 'Meeting notes plus requirements: autoship reminder agent; the requirements restate the number of customers in the
+  pilot differently from the notes, and the later document settles it.'
+source: generated
+seed: 2
+facts:
+- id: F1
+  text: Kickoff notes say the pilot will have about 5,000 customers.
+  doc_id: 01-meeting-notes
+  line: 7
+  quote: the pilot will run with about 5,000 customers
+- id: F2
+  text: Reminders go out by email first, with SMS possible later.
+  doc_id: 01-meeting-notes
+  line: 8
+  quote: Reminders go out by email first
+- id: F3
+  text: The CRM team owns email templates and the send schedule.
+  doc_id: 01-meeting-notes
+  line: 9
+  quote: the CRM team owns the email templates and the send schedule
+- id: F4
+  text: The success metric is a 10% reduction in unwanted-shipment returns among pilot customers.
+  doc_id: 01-meeting-notes
+  line: 12
+  quote: reduce unwanted-shipment returns by 10%
+- id: F5
+  text: The pilot group is 2,500 customers, finalized after kickoff.
+  doc_id: 02-requirements
+  line: 9
+  quote: The pilot group is 2,500 customers
+- id: F6
+  text: Reminders are sent 5 days before each scheduled shipment.
+  doc_id: 02-requirements
+  line: 6
+  quote: 5 days before each scheduled Autoship shipment
+- id: F7
+  text: The pilot runs for 8 weeks starting the week of 2027-01-18.
+  doc_id: 02-requirements
+  line: 10
+  quote: Pilot runs for 8 weeks
+gaps:
+- id: G1
+  text: How the pilot group of customers is selected (criteria, randomization, control group).
+- id: G2
+  text: Authentication, access and rate limits for the Autoship internal API.
+- id: G3
+  text: Which email service or platform sends the reminders and how the agent integrates with it.
+- id: G4
+  text: Baseline return rate and how the 10% reduction will be measured.
+- id: G5
+  text: Who approves agent-drafted reminder content and the compliance or privacy requirements for customer data.
+contradictions:
+- id: C1
+  text: Kickoff notes say the pilot has about 5,000 customers, while requirements v1.1 (later) say 2,500 and state it replaces
+    the earlier figure. The later document settles it at 2,500.
+  doc_ids:
+  - 01-meeting-notes
+  - 02-requirements
+doc_requests:
+- id: R1
+  text: Current CRM email template list and send schedule (promised by Hannah Okafor).
+- id: R2
+  text: Autoship internal API documentation including rate limits.
+- id: R3
+  text: Baseline data on unwanted-shipment returns for Autoship customers.
+expect:
+  min_options: 2
