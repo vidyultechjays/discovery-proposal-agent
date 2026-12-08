@@ -156,6 +156,28 @@ def _bundle_name(run_id: str) -> str:
     return run_id.split("-", 2)[2]
 
 
+def review_state(runs_dir: Path, run_id: str) -> dict | None:
+    """The options waiting for a decision, if this run is paused at the review; else None."""
+    if not (Path(runs_dir) / "checkpoints.sqlite").exists():
+        return None
+    from discovery.config import Settings
+    from discovery.pipeline import RunNotFound, _saved_values, awaiting_review
+    try:
+        values = _saved_values(Settings(runs_dir=Path(runs_dir)), run_id)
+    except RunNotFound:
+        return None
+    if not awaiting_review(values):
+        return None
+    return {"options": [o.model_dump() for o in values["options"]], "known": len(values.get("known", [])),
+            "unknown": len(values.get("unknown", []))}
+
+
+def _status(runs_dir: Path, d: Path) -> str:
+    if (d / "brief.json").exists():
+        return "done"
+    return "awaiting_review" if review_state(runs_dir, d.name) else "incomplete"
+
+
 def list_runs(runs_dir: Path) -> list[dict]:
     out = []
     if not runs_dir.is_dir():
@@ -168,7 +190,7 @@ def list_runs(runs_dir: Path) -> list[dict]:
             continue
         t = _totals(events)
         out.append({"id": d.name, "bundle": _bundle_name(d.name),
-                    "status": "done" if (d / "brief.json").exists() else "incomplete",
+                    "status": _status(runs_dir, d),
                     "cost_usd": t["cost_usd"], "tokens": t["tokens"]})
     return sorted(out, key=lambda r: r["id"], reverse=True)
 
@@ -202,7 +224,9 @@ def load_run(runs_dir: Path, run_id: str, bundle_roots: list[Path]) -> dict:
     brief = json.loads(brief_path.read_text(encoding="utf-8")) if brief_path.exists() else None
     events = _read_trace(d)
     bundle = (brief or {}).get("bundle") or _bundle_name(run_id)
-    return {"id": run_id, "bundle": bundle, "status": "done" if brief else "incomplete", "brief": brief,
+    review = None if brief else review_state(runs_dir, run_id)
+    status = "done" if brief else ("awaiting_review" if review else "incomplete")
+    return {"id": run_id, "bundle": bundle, "status": status, "brief": brief, "review": review,
             "trace": events, "totals": _totals(events), "documents": _documents(bundle, bundle_roots)}
 
 
@@ -210,11 +234,12 @@ def load_run(runs_dir: Path, run_id: str, bundle_roots: list[Path]) -> dict:
 
 class App:
     def __init__(self, runs_dir: Path, uploads_dir: Path, bundle_roots: list[Path],
-                 run_fn: Callable | None = None, settings=None):
+                 run_fn: Callable | None = None, settings=None, review_fn: Callable | None = None):
         self.runs_dir = Path(runs_dir)
         self.uploads_dir = Path(uploads_dir)
         self.bundle_roots = [self.uploads_dir, *bundle_roots]
         self.run_fn = run_fn
+        self.review_fn = review_fn
         self.settings = settings
         self._jobs: dict[str, dict] = {}
         self._lock = threading.Lock()
@@ -229,8 +254,7 @@ class App:
         if self.run_fn is not None:
             return self.run_fn(bundle_dir, settings)
         from discovery.pipeline import run_engagement
-        # A background thread has no terminal to ask in; the brief says "auto-approved (no reviewer)".
-        return run_engagement(bundle_dir, settings, auto_approve=True)
+        return run_engagement(bundle_dir, settings)  # pauses at the review; the Brief tab asks for the decision
 
     def start_job(self, files: list[dict]) -> dict:
         with self._lock:
@@ -247,12 +271,54 @@ class App:
     def _work(self, job_id: str, bundle_dir: Path):
         job = self._jobs[job_id]
         try:
-            self._run(bundle_dir, self._settings())
-            job["status"] = "done"
+            result = self._run(bundle_dir, self._settings())
+            job["status"] = "awaiting_review" if getattr(result, "awaiting_review", False) else "done"
         except Exception as e:  # shown to the user, who can read the trace for detail
             job["status"] = "failed"
             job["error"] = f"{type(e).__name__}: {e}"
         job["run_id"] = self._find_run(job["bundle"])
+
+    def start_review(self, run_id: str, body) -> dict:
+        """Apply a review decision from the web page and carry the run on in the background."""
+        from pydantic import ValidationError
+
+        from discovery.review import ReviewDecision, apply_decision
+        _run_dir(self.runs_dir, run_id)  # NotFound for bad ids
+        if not isinstance(body, dict):
+            raise UploadError("expected a JSON object with an action")
+        try:
+            decision = ReviewDecision(**{**body, "reviewer": "web"})
+        except (ValidationError, TypeError) as e:
+            raise UploadError(f"not a valid review decision: {e.errors()[0]['msg'] if hasattr(e, 'errors') else e}")
+        state = review_state(self.runs_dir, run_id)
+        if state is None:
+            raise Busy(f"run {run_id} is not awaiting review")
+        from discovery.schemas import Option
+        try:
+            apply_decision([Option(**o) for o in state["options"]], decision)
+        except ValueError as e:
+            raise UploadError(str(e))
+        with self._lock:
+            if any(j["status"] == "running" for j in self._jobs.values()):
+                raise Busy("a run is already in progress; wait for it to finish")
+            job_id = uuid.uuid4().hex[:12]
+            self._jobs[job_id] = {"job_id": job_id, "bundle": _bundle_name(run_id), "status": "running",
+                                  "run_id": run_id, "error": None, "started": time.time()}
+        threading.Thread(target=self._review_work, args=(job_id, run_id, decision.model_dump()), daemon=True).start()
+        return {"job_id": job_id, "run_id": run_id}
+
+    def _review_work(self, job_id: str, run_id: str, decision: dict):
+        job = self._jobs[job_id]
+        try:
+            if self.review_fn is not None:
+                result = self.review_fn(run_id, self._settings(), decision)
+            else:
+                from discovery.pipeline import resume_engagement
+                result = resume_engagement(run_id, self._settings(), decision=decision)
+            job["status"] = "awaiting_review" if getattr(result, "awaiting_review", False) else "done"
+        except Exception as e:  # shown to the user, who can read the trace for detail
+            job["status"] = "failed"
+            job["error"] = f"{type(e).__name__}: {e}"
 
     def _find_run(self, bundle: str) -> str | None:
         matches = sorted(p.name for p in self.runs_dir.glob(f"*-{bundle}") if p.is_dir()) if self.runs_dir.is_dir() else []
@@ -328,10 +394,20 @@ def make_server(app: App, port: int = 8000, host: str = "127.0.0.1") -> Threadin
             raw = self.rfile.read(length) if length else b""
             if not self._host_ok():
                 return self._json(403, {"error": "forbidden host"})
-            if self.path != "/api/upload":
-                return self._json(404, {"error": "not found"})
             if not self.headers.get("Content-Type", "").startswith("application/json"):
                 return self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "send JSON"})
+            if self.path.startswith("/api/runs/") and self.path.endswith("/review"):
+                run_id = self.path[len("/api/runs/"):-len("/review")]
+                try:
+                    return self._json(202, app.start_review(run_id, json.loads(raw or b"{}")))
+                except NotFound:
+                    return self._json(404, {"error": "not found"})
+                except (json.JSONDecodeError, UploadError) as e:
+                    return self._json(400, {"error": str(e) or "invalid JSON"})
+                except Busy as e:
+                    return self._json(409, {"error": str(e)})
+            if self.path != "/api/upload":
+                return self._json(404, {"error": "not found"})
             try:
                 body = json.loads(raw or b"{}")
                 files = body.get("files") if isinstance(body, dict) else None

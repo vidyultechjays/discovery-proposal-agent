@@ -292,3 +292,74 @@ def test_upload_scanned_pdf_refused(tmp_path):
     from tests.test_documents import make_image_only_pdf
     with pytest.raises(S.UploadError, match="no text layer"):
         S.save_upload([{"name": "scan.pdf", "content_b64": _b64(make_image_only_pdf())}], tmp_path / "up", name="u")
+
+
+# --- review panel (Week 2) ---------------------------------------------------------------
+
+@pytest.fixture
+def paused(tmp_path, monkeypatch):
+    """A real run, paused at the review, plus a served app whose review step uses a fake model."""
+    from discovery import tools as T
+    from discovery.config import Settings
+    from discovery.harness_check import PROPOSAL, script, tool_call
+    from discovery.llm import FakeLLM
+    from discovery.pipeline import resume_engagement, run_engagement
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [])
+    settings = Settings(runs_dir=tmp_path / "runs", retry_base_delay=0, max_research_steps=4)
+    turns = script(tool_call("list_documents", {}))[:-1]  # stop before the proposal: the run pauses
+    fixture = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "bundle_basic"
+    r = run_engagement(fixture, settings, llm=FakeLLM(turns))
+    assert r.awaiting_review
+    app = S.App(runs_dir=settings.runs_dir, uploads_dir=tmp_path / "up", bundle_roots=[], settings=settings,
+                review_fn=lambda run_id, s, decision: resume_engagement(run_id, s, llm=FakeLLM([PROPOSAL]),
+                                                                        decision=decision))
+    httpd = S.make_server(app, port=0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", r.run_id, settings
+    httpd.shutdown()
+
+
+def test_paused_run_listed_as_awaiting_review(paused):
+    base, run_id, _ = paused
+    code, body = req(base + "/api/runs")
+    assert code == 200 and {r["id"]: r["status"] for r in json.loads(body)}[run_id] == "awaiting_review"
+    code, body = req(base + f"/api/runs/{run_id}")
+    run = json.loads(body)
+    assert run["status"] == "awaiting_review" and [o["id"] for o in run["review"]["options"]] == ["O1", "O2"]
+
+
+def test_post_review_finishes_the_run(paused):
+    base, run_id, settings = paused
+    code, body = req(base + f"/api/runs/{run_id}/review", {"action": "drop", "drop": ["O2"], "recommended": "O1"},
+                     method="POST")
+    assert code == 202
+    job_id = json.loads(body)["job_id"]
+    for _ in range(50):
+        job = json.loads(req(base + f"/api/jobs/{job_id}")[1])
+        if job["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert job["status"] == "done", job
+    brief = json.loads((settings.runs_dir / run_id / "brief.json").read_text(encoding="utf-8"))
+    assert brief["review"] == "approved (dropped O2)" and [o["id"] for o in brief["options"]] == ["O1"]
+    code, _ = req(base + f"/api/runs/{run_id}/review", {"action": "approve"}, method="POST")
+    assert code == 409
+
+
+@pytest.mark.parametrize("body", [{"action": "explode"}, {"action": "drop", "drop": ["O9"]}, ["not", "a", "dict"]])
+def test_bad_review_body_400(paused, body):
+    base, run_id, _ = paused
+    code, resp = req(base + f"/api/runs/{run_id}/review", body, method="POST")
+    assert code == 400 and json.loads(resp)["error"]
+
+
+def test_review_rejects_foreign_host(paused):
+    base, run_id, _ = paused
+    code, _ = req(base + f"/api/runs/{run_id}/review", {"action": "approve"}, method="POST",
+                  headers={"Host": "evil.example"})
+    assert code == 403
+
+
+def test_web_runs_no_longer_auto_approve():
+    import inspect
+    assert "auto_approve=True" not in inspect.getsource(S.App._run)

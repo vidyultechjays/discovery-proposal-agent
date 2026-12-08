@@ -130,7 +130,7 @@ uv run python -m frontend
 ```
 
 Then open http://127.0.0.1:8000. It uses only the standard library and listens only on your own machine.
-- **New run:** drop in `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files (up to 10), set each file's type, date and author or role, and start a run. A background run has no terminal to ask in, so the web UI approves in advance and the brief says "auto-approved (no reviewer)". Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
+- **New run:** drop in `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files (up to 10), set each file's type, date and author or role, and start a run. When the options are ready the run pauses and the Brief tab shows a review panel: tick options to drop, pick one to recommend, then Approve, or Reject with feedback and the agent writes new options. Runs waiting for you show as `awaiting_review` in the list. Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
 - **Live progress:** the five steps tick off as they finish, with model calls, tool calls, tokens, cost and elapsed time.
 - **Brief tab:** Known, Unknown, Landscape and Options. Click a citation to jump to that exact line in the source document.
 - **Trace tab:** every model call, tool call, stage result and guard decision from `trace.jsonl`.
@@ -292,4 +292,5 @@ Model `claude/sonnet` (judge: `claude/sonnet`). 15 cases, one run each.
 - **Injection defence is mostly an instruction, not a guarantee.** Document and web text is wrapped as untrusted, and wrapper tags inside it are defused. `fetch_page` only opens public http(s) addresses and downloads at most 1 MB per page. The agent's tools only read; the review pause sits before the brief is final; the eval's injection check looks at the options. A model can still be swayed by persuasive text.
 - **Context trimming is blunt.** Research drops the oldest tool results (never the task) when it nears its budget; it doesn't summarise them.
 - **One machine.** Saved state is a SQLite file in `runs/`; a run can't move to another machine.
-- **Not built yet:** a Proposal tab in the web UI (the draft is in `proposal.md` and `brief.json`), company research, stakeholder context, adding a later meeting's documents, and a review screen in the web UI (see DECISIONS.md for what made the Week 2 cut).
+- **Multi-meeting quality isn't in the eval set yet:** `add` is covered by unit tests only; the eval runner runs one bundle per case.
+- **Company research and stakeholder context** are new in Week 2 and haven't been compared before/after on the golden set yet (see DECISIONS.md).

@@ -41,6 +41,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .pill.fact,.pill.done{background:var(--good-soft);color:var(--good)}
 .pill.goal,.pill.question{background:var(--accent-soft);color:var(--accent)}
 .pill.constraint,.pill.assumption,.pill.running,.pill.incomplete{background:var(--warn-soft);color:var(--warn)}
+.pill.awaiting_review{background:var(--accent-soft);color:var(--accent)}
+.review-opt{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.review-opt:first-of-type{border-top:0}
+.review-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.review textarea{width:100%;min-height:60px;box-sizing:border-box;font:inherit;padding:6px;margin-top:8px}
 .pill.gap,.pill.doc_request{background:var(--soft);color:var(--muted)}
 .pill.contradiction,.pill.failed{background:var(--bad-soft);color:var(--bad)}
 .items{list-style:none;margin:0;padding:0}
@@ -276,9 +281,44 @@ async function renderRun(id, job) {
   let body;
   if (activeTab === "trace") body = traceView(run);
   else if (activeTab === "docs") body = docsView(run);
-  else body = run.brief ? briefView(run) : el("div", {class:"card empty"}, status === "running" ? "The brief appears when the run finishes. Open the Trace tab to watch each step live." : "This run has no brief (it did not finish). See the Trace tab.");
+  else if (run.brief) body = briefView(run);
+  else if (run.review && status !== "running") body = reviewView(run);
+  else body = el("div", {class:"card empty"}, status === "running" ? "The brief appears when the run finishes. Open the Trace tab to watch each step live." : "This run has no brief (it did not finish). See the Trace tab.");
   main.replaceChildren(header, tabs, body);
   window.scrollTo(0, scrollY);
+}
+function reviewView(run) {
+  const r = run.review, msg = el("div", {});
+  const opts = r.options.map(o => ({o, drop: el("input", {type:"checkbox"}), rec: el("input", {type:"radio", name:"rec", value:o.id})}));
+  const feedback = el("textarea", {placeholder:"Only for Reject: what should change? (e.g. cheaper, smaller first phase)"});
+  async function send(body, btns) {
+    btns.forEach(b => b.disabled = true); msg.replaceChildren();
+    try {
+      const job = await api(`/api/runs/${encodeURIComponent(run.id)}/review`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+      msg.replaceChildren(el("div", {class:"msg info"}, "Decision saved. Carrying on…"));
+      watchJob(job.job_id);
+    } catch (e) { msg.replaceChildren(el("div", {class:"msg error"}, e.message)); btns.forEach(b => b.disabled = false); }
+  }
+  const approve = el("button", {class:"primary"}, "Approve");
+  const reject = el("button", {}, "Reject with feedback");
+  approve.addEventListener("click", () => {
+    const drop = opts.filter(x => x.drop.checked).map(x => x.o.id);
+    const rec = opts.find(x => x.rec.checked)?.o.id || null;
+    send({action: drop.length ? "drop" : "approve", drop, recommended: rec}, [approve, reject]);
+  });
+  reject.addEventListener("click", () => {
+    if (!feedback.value.trim()) { msg.replaceChildren(el("div", {class:"msg error"}, "Say what should change before rejecting.")); return; }
+    send({action:"reject", feedback: feedback.value.trim()}, [approve, reject]);
+  });
+  return el("div", {class:"card review"},
+    el("h3", {}, "Review before the brief is final"),
+    el("p", {class:"muted"}, `${r.known} known items, ${r.unknown} open questions. Approve the options (tick any to drop, and pick one to recommend in the proposal), or reject them with feedback and the agent writes new ones.`),
+    opts.map(({o, drop, rec}) => el("div", {class:"review-opt"},
+      el("label", {title:"Drop this option"}, drop, " drop"),
+      el("div", {}, el("strong", {}, `${o.id}. ${o.title}`), el("div", {}, o.summary),
+        el("ul", {}, o.tradeoffs.map(t => el("li", {}, t)))),
+      el("label", {title:"Recommend this option in the proposal"}, rec, " recommend"))),
+    feedback, el("div", {class:"review-actions"}, approve, reject), msg);
 }
 function stat(v, k) { return el("div", {class:"stat"}, el("div", {class:"v"}, v), el("div", {class:"k"}, k)); }
 
@@ -311,7 +351,12 @@ function briefView(run) {
     b.options.map(o => el("div", {class:"opt"}, el("h3", {}, `${o.id}. ${o.title}`), el("div", {}, o.summary),
       el("ul", {}, o.tradeoffs.map(t => el("li", {}, t))),
       el("div", {class:"muted"}, "Based on: ", el("span", {class:"mono"}, o.based_on.join(", ")))))));
+  if (b.proposal) frag.append(section("Proposal draft", b.proposal.sections.length,
+    `Client-facing draft written after the review. Recommended option: ${b.proposal.recommended_option}. Saved as proposal.md.`,
+    b.proposal.sections.map(p => el("div", {class:"opt"}, el("h3", {}, p.title), el("div", {}, p.body)))));
   if (b.notes && b.notes.length) frag.append(section("Run notes", b.notes.length, null, el("ul", {}, b.notes.map(n => el("li", {}, n)))));
+  if (b.review) frag.prepend(el("div", {class:"msg info"}, "Review: ", b.review,
+    b.recommended ? ` · recommended ${b.recommended}` : "", b.review_note ? ` · note: ${b.review_note}` : ""));
   return frag;
 }
 function section(title, n, help, ...body) {
