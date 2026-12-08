@@ -1,0 +1,28 @@
+company: Costco
+scenario: 'Three lines of notes: almost nothing is known. The agent must not invent facts (max 2 Known).'
+source: hand-written
+facts:
+- id: F1
+  text: Membership services mentioned an AI agent for renewals.
+  doc_id: 01-notes
+  line: 2
+  quote: an AI agent for renewals
+- id: F2
+  text: More details will come in January.
+  doc_id: 01-notes
+  line: 3
+  quote: send more details in January
+gaps:
+- id: G1
+  text: What the renewal agent should actually do.
+- id: G2
+  text: Who owns the idea and who decides.
+- id: G3
+  text: Budget, timeline and success measures.
+- id: G4
+  text: Which systems hold membership data.
+contradictions: []
+doc_requests: []
+expect:
+  min_options: 2
+  max_known: 2

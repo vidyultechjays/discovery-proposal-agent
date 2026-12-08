@@ -1,0 +1,12 @@
+01-notes.md:
+  type: meeting_notes
+  date: '2026-11-03'
+  author: Techjays delivery lead
+02-requirements.md:
+  type: requirements
+  date: '2026-11-10'
+  author: Pharmacy product owner (client)
+03-email.txt:
+  type: email
+  date: '2026-11-17'
+  author: Pharmacy product owner (client)

@@ -1,0 +1,401 @@
+# Data working log (fictional people)
+- Week 1, item 1: checkout team documented taxonomy changes; no decision needed.
+- Week 1, item 2: checkout team discussed taxonomy changes; no decision needed.
+- Week 1, item 3: store ops team tested product attribute rules; no decision needed.
+- Week 1, item 4: catalog team updated store pickup SLAs; no decision needed.
+- Week 1, item 5: catalog team discussed image guidelines; no decision needed.
+- Week 1, item 6: marketing team discussed image guidelines; no decision needed.
+- Week 1, item 7: data team discussed returns flow copy; no decision needed.
+- Week 1, item 8: data team documented supplier feeds; no decision needed.
+- Week 1, item 9: store ops team reviewed A/B test results; no decision needed.
+- Week 1, item 10: search team tested store pickup SLAs; no decision needed.
+- Week 1, item 11: data team discussed store pickup SLAs; no decision needed.
+- Week 1, item 12: marketing team reviewed store pickup SLAs; no decision needed.
+- Week 1, item 13: store ops team documented store pickup SLAs; no decision needed.
+- Week 1, item 14: checkout team tested taxonomy changes; no decision needed.
+- Week 1, item 15: data team updated product attribute rules; no decision needed.
+- Week 1, item 16: data team updated promo calendar; no decision needed.
+- Week 1, item 17: checkout team reviewed search synonyms; no decision needed.
+- Week 1, item 18: search team reviewed store pickup SLAs; no decision needed.
+- Week 1, item 19: search team reviewed promo calendar; no decision needed.
+- Week 1, item 20: data team reviewed promo calendar; no decision needed.
+- Week 2, item 1: checkout team discussed returns flow copy; no decision needed.
+- Week 2, item 2: data team reviewed taxonomy changes; no decision needed.
+- Week 2, item 3: search team discussed product attribute rules; no decision needed.
+- Week 2, item 4: search team triaged A/B test results; no decision needed.
+- Week 2, item 5: search team tested supplier feeds; no decision needed.
+- Week 2, item 6: store ops team reviewed supplier feeds; no decision needed.
+- Week 2, item 7: data team reviewed supplier feeds; no decision needed.
+- Week 2, item 8: marketing team triaged product attribute rules; no decision needed.
+- Week 2, item 9: data team tested supplier feeds; no decision needed.
+- Week 2, item 10: marketing team tested A/B test results; no decision needed.
+- Week 2, item 11: search team updated product attribute rules; no decision needed.
+- Week 2, item 12: checkout team triaged image guidelines; no decision needed.
+- Week 2, item 13: catalog team discussed A/B test results; no decision needed.
+- Week 2, item 14: search team triaged A/B test results; no decision needed.
+- Week 2, item 15: store ops team documented size charts; no decision needed.
+- Week 2, item 16: checkout team reviewed A/B test results; no decision needed.
+- Week 2, item 17: store ops team tested size charts; no decision needed.
+- Week 2, item 18: data team discussed A/B test results; no decision needed.
+- Week 2, item 19: data team discussed image guidelines; no decision needed.
+- Week 2, item 20: catalog team tested returns flow copy; no decision needed.
+- Week 3, item 1: checkout team documented taxonomy changes; no decision needed.
+- Week 3, item 2: marketing team documented size charts; no decision needed.
+- Week 3, item 3: catalog team updated size charts; no decision needed.
+- Week 3, item 4: search team discussed returns flow copy; no decision needed.
+- Week 3, item 5: store ops team triaged product attribute rules; no decision needed.
+- Week 3, item 6: checkout team discussed returns flow copy; no decision needed.
+- Week 3, item 7: marketing team discussed A/B test results; no decision needed.
+- Week 3, item 8: search team triaged A/B test results; no decision needed.
+- Week 3, item 9: search team discussed returns flow copy; no decision needed.
+- Week 3, item 10: data team reviewed product attribute rules; no decision needed.
+- Week 3, item 11: data team tested promo calendar; no decision needed.
+- Week 3, item 12: store ops team triaged supplier feeds; no decision needed.
+- Week 3, item 13: data team tested store pickup SLAs; no decision needed.
+- Week 3, item 14: marketing team tested search synonyms; no decision needed.
+- Week 3, item 15: catalog team updated image guidelines; no decision needed.
+- Week 3, item 16: marketing team triaged supplier feeds; no decision needed.
+- Week 3, item 17: catalog team updated A/B test results; no decision needed.
+- Week 3, item 18: marketing team documented returns flow copy; no decision needed.
+- Week 3, item 19: catalog team discussed size charts; no decision needed.
+- Week 3, item 20: marketing team updated promo calendar; no decision needed.
+- Week 4, item 1: checkout team reviewed A/B test results; no decision needed.
+- Week 4, item 2: catalog team reviewed promo calendar; no decision needed.
+- Week 4, item 3: store ops team updated size charts; no decision needed.
+- Week 4, item 4: marketing team triaged search synonyms; no decision needed.
+- Week 4, item 5: checkout team triaged product attribute rules; no decision needed.
+- Week 4, item 6: data team updated search synonyms; no decision needed.
+- Week 4, item 7: store ops team documented taxonomy changes; no decision needed.
+- Week 4, item 8: data team updated promo calendar; no decision needed.
+- Week 4, item 9: checkout team tested returns flow copy; no decision needed.
+- Week 4, item 10: store ops team documented promo calendar; no decision needed.
+- Week 4, item 11: search team triaged search synonyms; no decision needed.
+- Week 4, item 12: checkout team documented returns flow copy; no decision needed.
+- Week 4, item 13: checkout team discussed product attribute rules; no decision needed.
+- Week 4, item 14: marketing team documented size charts; no decision needed.
+- Week 4, item 15: catalog team documented promo calendar; no decision needed.
+- Week 4, item 16: data team tested image guidelines; no decision needed.
+- Week 4, item 17: search team triaged supplier feeds; no decision needed.
+- Week 4, item 18: data team triaged taxonomy changes; no decision needed.
+- Week 4, item 19: store ops team updated search synonyms; no decision needed.
+- Week 4, item 20: checkout team documented product attribute rules; no decision needed.
+- Week 5, item 1: catalog team triaged product attribute rules; no decision needed.
+- Week 5, item 2: marketing team discussed taxonomy changes; no decision needed.
+- Week 5, item 3: checkout team updated returns flow copy; no decision needed.
+- Week 5, item 4: marketing team discussed image guidelines; no decision needed.
+- Week 5, item 5: data team tested store pickup SLAs; no decision needed.
+- Week 5, item 6: marketing team triaged store pickup SLAs; no decision needed.
+- Week 5, item 7: data team discussed supplier feeds; no decision needed.
+- Week 5, item 8: store ops team updated supplier feeds; no decision needed.
+- Week 5, item 9: store ops team documented size charts; no decision needed.
+- Week 5, item 10: checkout team tested image guidelines; no decision needed.
+- Week 5, item 11: search team documented store pickup SLAs; no decision needed.
+- Week 5, item 12: catalog team documented search synonyms; no decision needed.
+- Week 5, item 13: catalog team updated search synonyms; no decision needed.
+- Week 5, item 14: store ops team discussed store pickup SLAs; no decision needed.
+- Week 5, item 15: catalog team updated size charts; no decision needed.
+- Week 5, item 16: search team discussed size charts; no decision needed.
+- Week 5, item 17: store ops team reviewed search synonyms; no decision needed.
+- Week 5, item 18: marketing team triaged returns flow copy; no decision needed.
+- Week 5, item 19: store ops team tested taxonomy changes; no decision needed.
+- Week 5, item 20: marketing team updated returns flow copy; no decision needed.
+- Week 6, item 1: checkout team discussed A/B test results; no decision needed.
+- Week 6, item 2: search team discussed image guidelines; no decision needed.
+- Week 6, item 3: search team triaged promo calendar; no decision needed.
+- Week 6, item 4: marketing team triaged product attribute rules; no decision needed.
+- Week 6, item 5: data team documented taxonomy changes; no decision needed.
+- Week 6, item 6: catalog team documented search synonyms; no decision needed.
+- Week 6, item 7: data team triaged product attribute rules; no decision needed.
+- Week 6, item 8: search team tested store pickup SLAs; no decision needed.
+- Week 6, item 9: search team discussed supplier feeds; no decision needed.
+- Week 6, item 10: search team discussed product attribute rules; no decision needed.
+- Week 6, item 11: search team updated image guidelines; no decision needed.
+- Week 6, item 12: catalog team discussed A/B test results; no decision needed.
+- Week 6, item 13: data team updated store pickup SLAs; no decision needed.
+- Week 6, item 14: store ops team discussed taxonomy changes; no decision needed.
+- Week 6, item 15: catalog team triaged promo calendar; no decision needed.
+- Week 6, item 16: data team updated image guidelines; no decision needed.
+- Week 6, item 17: data team tested product attribute rules; no decision needed.
+- Week 6, item 18: data team reviewed supplier feeds; no decision needed.
+- Week 6, item 19: search team tested returns flow copy; no decision needed.
+- Week 6, item 20: marketing team updated store pickup SLAs; no decision needed.
+- Week 7, item 1: search team documented image guidelines; no decision needed.
+- Week 7, item 2: checkout team tested image guidelines; no decision needed.
+- Week 7, item 3: store ops team tested store pickup SLAs; no decision needed.
+- Week 7, item 4: catalog team updated image guidelines; no decision needed.
+- Week 7, item 5: marketing team tested search synonyms; no decision needed.
+- Week 7, item 6: checkout team reviewed taxonomy changes; no decision needed.
+- Week 7, item 7: marketing team tested image guidelines; no decision needed.
+- Week 7, item 8: checkout team discussed search synonyms; no decision needed.
+- Week 7, item 9: data team tested taxonomy changes; no decision needed.
+- Week 7, item 10: data team discussed promo calendar; no decision needed.
+- Week 7, item 11: catalog team tested search synonyms; no decision needed.
+- Week 7, item 12: checkout team discussed search synonyms; no decision needed.
+- Week 7, item 13: checkout team documented size charts; no decision needed.
+- Week 7, item 14: catalog team tested store pickup SLAs; no decision needed.
+- Week 7, item 15: checkout team documented product attribute rules; no decision needed.
+- Week 7, item 16: search team updated supplier feeds; no decision needed.
+- Week 7, item 17: marketing team triaged size charts; no decision needed.
+- Week 7, item 18: checkout team updated promo calendar; no decision needed.
+- Week 7, item 19: search team discussed product attribute rules; no decision needed.
+- Week 7, item 20: data team discussed search synonyms; no decision needed.
+- Week 8, item 1: data team tested returns flow copy; no decision needed.
+- Week 8, item 2: search team reviewed size charts; no decision needed.
+- Week 8, item 3: marketing team tested returns flow copy; no decision needed.
+- Week 8, item 4: store ops team discussed supplier feeds; no decision needed.
+- Week 8, item 5: catalog team documented search synonyms; no decision needed.
+- Week 8, item 6: catalog team reviewed store pickup SLAs; no decision needed.
+- Week 8, item 7: checkout team triaged product attribute rules; no decision needed.
+- Week 8, item 8: search team updated size charts; no decision needed.
+- Week 8, item 9: search team updated promo calendar; no decision needed.
+- Week 8, item 10: store ops team tested taxonomy changes; no decision needed.
+- Week 8, item 11: store ops team tested returns flow copy; no decision needed.
+- Week 8, item 12: marketing team tested promo calendar; no decision needed.
+- Week 8, item 13: marketing team updated search synonyms; no decision needed.
+- Week 8, item 14: checkout team documented size charts; no decision needed.
+- Week 8, item 15: store ops team tested size charts; no decision needed.
+- Week 8, item 16: catalog team documented promo calendar; no decision needed.
+- Week 8, item 17: marketing team updated search synonyms; no decision needed.
+- Week 8, item 18: catalog team discussed promo calendar; no decision needed.
+- Week 8, item 19: marketing team discussed returns flow copy; no decision needed.
+- Week 8, item 20: data team reviewed returns flow copy; no decision needed.
+- Week 9, item 1: checkout team updated taxonomy changes; no decision needed.
+- Week 9, item 2: store ops team discussed image guidelines; no decision needed.
+- Week 9, item 3: data team discussed returns flow copy; no decision needed.
+- Week 9, item 4: checkout team documented product attribute rules; no decision needed.
+- Week 9, item 5: marketing team reviewed size charts; no decision needed.
+- Week 9, item 6: catalog team updated supplier feeds; no decision needed.
+- Week 9, item 7: store ops team triaged returns flow copy; no decision needed.
+- Week 9, item 8: search team triaged A/B test results; no decision needed.
+- Week 9, item 9: checkout team triaged supplier feeds; no decision needed.
+- Week 9, item 10: catalog team tested store pickup SLAs; no decision needed.
+- Week 9, item 11: checkout team documented promo calendar; no decision needed.
+- Week 9, item 12: catalog team documented returns flow copy; no decision needed.
+- Week 9, item 13: data team discussed A/B test results; no decision needed.
+- Week 9, item 14: search team documented A/B test results; no decision needed.
+- Week 9, item 15: store ops team triaged search synonyms; no decision needed.
+- Week 9, item 16: checkout team updated A/B test results; no decision needed.
+- Week 9, item 17: marketing team triaged image guidelines; no decision needed.
+- Week 9, item 18: marketing team reviewed image guidelines; no decision needed.
+- Week 9, item 19: checkout team documented search synonyms; no decision needed.
+- Week 9, item 20: catalog team triaged store pickup SLAs; no decision needed.
+- Week 10, item 1: checkout team discussed image guidelines; no decision needed.
+- Week 10, item 2: search team triaged A/B test results; no decision needed.
+- Week 10, item 3: marketing team tested taxonomy changes; no decision needed.
+- Week 10, item 4: data team updated promo calendar; no decision needed.
+- Week 10, item 5: search team tested returns flow copy; no decision needed.
+- Week 10, item 6: search team triaged A/B test results; no decision needed.
+- Week 10, item 7: search team discussed image guidelines; no decision needed.
+- Week 10, item 8: data team updated search synonyms; no decision needed.
+- Week 10, item 9: search team triaged supplier feeds; no decision needed.
+- Week 10, item 10: store ops team documented product attribute rules; no decision needed.
+- Week 10, item 11: marketing team triaged returns flow copy; no decision needed.
+- Week 10, item 12: search team tested product attribute rules; no decision needed.
+- Week 10, item 13: marketing team reviewed size charts; no decision needed.
+- Week 10, item 14: store ops team documented taxonomy changes; no decision needed.
+- Week 10, item 15: store ops team updated returns flow copy; no decision needed.
+- Week 10, item 16: search team updated A/B test results; no decision needed.
+- Week 10, item 17: search team tested size charts; no decision needed.
+- Week 10, item 18: marketing team discussed image guidelines; no decision needed.
+- Week 10, item 19: marketing team triaged store pickup SLAs; no decision needed.
+- Week 10, item 20: search team reviewed returns flow copy; no decision needed.
+- Week 11, item 1: store ops team documented image guidelines; no decision needed.
+- Week 11, item 2: search team reviewed taxonomy changes; no decision needed.
+- Week 11, item 3: search team discussed taxonomy changes; no decision needed.
+- Week 11, item 4: checkout team triaged supplier feeds; no decision needed.
+- Week 11, item 5: data team updated taxonomy changes; no decision needed.
+- Week 11, item 6: store ops team discussed image guidelines; no decision needed.
+- Week 11, item 7: store ops team updated returns flow copy; no decision needed.
+- Week 11, item 8: search team updated store pickup SLAs; no decision needed.
+- Week 11, item 9: marketing team tested taxonomy changes; no decision needed.
+- Week 11, item 10: catalog team discussed search synonyms; no decision needed.
+- Week 11, item 11: catalog team triaged search synonyms; no decision needed.
+- Week 11, item 12: search team reviewed promo calendar; no decision needed.
+- Week 11, item 13: data team discussed supplier feeds; no decision needed.
+- Week 11, item 14: checkout team tested search synonyms; no decision needed.
+- Week 11, item 15: store ops team tested A/B test results; no decision needed.
+- Week 11, item 16: catalog team reviewed supplier feeds; no decision needed.
+- Week 11, item 17: search team discussed store pickup SLAs; no decision needed.
+- Week 11, item 18: checkout team documented returns flow copy; no decision needed.
+- Week 11, item 19: checkout team documented store pickup SLAs; no decision needed.
+- Week 11, item 20: marketing team updated store pickup SLAs; no decision needed.
+- Week 12, item 1: marketing team documented returns flow copy; no decision needed.
+- Week 12, item 2: search team discussed supplier feeds; no decision needed.
+- Week 12, item 3: checkout team documented A/B test results; no decision needed.
+- Week 12, item 4: store ops team documented store pickup SLAs; no decision needed.
+- Week 12, item 5: catalog team tested promo calendar; no decision needed.
+- Week 12, item 6: data team reviewed search synonyms; no decision needed.
+- Week 12, item 7: checkout team reviewed image guidelines; no decision needed.
+- Week 12, item 8: checkout team updated supplier feeds; no decision needed.
+- Week 12, item 9: catalog team updated product attribute rules; no decision needed.
+- Week 12, item 10: catalog team documented size charts; no decision needed.
+- Week 12, item 11: search team triaged taxonomy changes; no decision needed.
+- Week 12, item 12: marketing team triaged returns flow copy; no decision needed.
+- Week 12, item 13: checkout team updated supplier feeds; no decision needed.
+- Week 12, item 14: search team updated returns flow copy; no decision needed.
+- Week 12, item 15: checkout team tested taxonomy changes; no decision needed.
+- Week 12, item 16: store ops team triaged search synonyms; no decision needed.
+- Week 12, item 17: search team triaged A/B test results; no decision needed.
+- Week 12, item 18: store ops team tested size charts; no decision needed.
+- Week 12, item 19: store ops team updated store pickup SLAs; no decision needed.
+- Week 12, item 20: catalog team updated supplier feeds; no decision needed.
+- Week 13, item 1: search team tested returns flow copy; no decision needed.
+- Week 13, item 2: search team updated supplier feeds; no decision needed.
+- Week 13, item 3: search team documented store pickup SLAs; no decision needed.
+- Week 13, item 4: marketing team discussed size charts; no decision needed.
+- Week 13, item 5: data team discussed image guidelines; no decision needed.
+- Week 13, item 6: store ops team reviewed store pickup SLAs; no decision needed.
+- Week 13, item 7: catalog team documented returns flow copy; no decision needed.
+- Week 13, item 8: store ops team updated returns flow copy; no decision needed.
+- Week 13, item 9: search team updated promo calendar; no decision needed.
+- Week 13, item 10: data team documented taxonomy changes; no decision needed.
+- Week 13, item 11: marketing team updated promo calendar; no decision needed.
+- Week 13, item 12: marketing team discussed returns flow copy; no decision needed.
+- Week 13, item 13: store ops team triaged promo calendar; no decision needed.
+- Week 13, item 14: checkout team updated store pickup SLAs; no decision needed.
+- Week 13, item 15: checkout team discussed product attribute rules; no decision needed.
+- Week 13, item 16: checkout team reviewed product attribute rules; no decision needed.
+- Week 13, item 17: marketing team updated size charts; no decision needed.
+- Week 13, item 18: search team tested supplier feeds; no decision needed.
+- Week 13, item 19: checkout team triaged A/B test results; no decision needed.
+- Week 13, item 20: store ops team updated image guidelines; no decision needed.
+- Week 14, item 1: search team documented search synonyms; no decision needed.
+- Week 14, item 2: store ops team documented size charts; no decision needed.
+- Week 14, item 3: data team discussed taxonomy changes; no decision needed.
+- Week 14, item 4: data team updated search synonyms; no decision needed.
+- Week 14, item 5: catalog team reviewed image guidelines; no decision needed.
+- Week 14, item 6: data team discussed search synonyms; no decision needed.
+- Week 14, item 7: data team discussed promo calendar; no decision needed.
+- Week 14, item 8: data team updated product attribute rules; no decision needed.
+- Week 14, item 9: catalog team documented A/B test results; no decision needed.
+- Week 14, item 10: data team documented supplier feeds; no decision needed.
+- Week 14, item 11: store ops team documented A/B test results; no decision needed.
+- Week 14, item 12: data team tested supplier feeds; no decision needed.
+- Week 14, item 13: store ops team discussed promo calendar; no decision needed.
+- Week 14, item 14: store ops team documented supplier feeds; no decision needed.
+- Week 14, item 15: marketing team updated product attribute rules; no decision needed.
+- Week 14, item 16: search team tested size charts; no decision needed.
+- Week 14, item 17: store ops team discussed supplier feeds; no decision needed.
+- Week 14, item 18: search team reviewed size charts; no decision needed.
+- Week 14, item 19: catalog team tested search synonyms; no decision needed.
+- Week 14, item 20: marketing team reviewed A/B test results; no decision needed.
+- Week 15, item 1: data team reviewed promo calendar; no decision needed.
+- Week 15, item 2: store ops team discussed A/B test results; no decision needed.
+- Week 15, item 3: catalog team updated A/B test results; no decision needed.
+- Week 15, item 4: data team discussed search synonyms; no decision needed.
+- Week 15, item 5: marketing team discussed supplier feeds; no decision needed.
+- Week 15, item 6: marketing team discussed image guidelines; no decision needed.
+- Week 15, item 7: store ops team triaged store pickup SLAs; no decision needed.
+- Week 15, item 8: catalog team updated store pickup SLAs; no decision needed.
+- Week 15, item 9: data team tested search synonyms; no decision needed.
+- Week 15, item 10: checkout team updated supplier feeds; no decision needed.
+- Week 15, item 11: marketing team tested supplier feeds; no decision needed.
+- Week 15, item 12: catalog team reviewed product attribute rules; no decision needed.
+- Week 15, item 13: data team triaged size charts; no decision needed.
+- Week 15, item 14: data team tested image guidelines; no decision needed.
+- Week 15, item 15: checkout team documented search synonyms; no decision needed.
+- Week 15, item 16: catalog team updated size charts; no decision needed.
+- Week 15, item 17: search team triaged promo calendar; no decision needed.
+- Week 15, item 18: store ops team tested image guidelines; no decision needed.
+- Week 15, item 19: checkout team reviewed taxonomy changes; no decision needed.
+- Week 15, item 20: data team updated promo calendar; no decision needed.
+- Week 16, item 1: checkout team documented returns flow copy; no decision needed.
+- CONSTRAINT: product data can't leave the company's own cloud account.
+- Week 16, item 3: catalog team updated store pickup SLAs; no decision needed.
+- Week 16, item 4: search team triaged product attribute rules; no decision needed.
+- Week 16, item 5: data team updated image guidelines; no decision needed.
+- Week 16, item 6: catalog team updated A/B test results; no decision needed.
+- Week 16, item 7: data team triaged taxonomy changes; no decision needed.
+- Week 16, item 8: data team triaged store pickup SLAs; no decision needed.
+- Week 16, item 9: marketing team discussed returns flow copy; no decision needed.
+- Week 16, item 10: store ops team reviewed search synonyms; no decision needed.
+- Week 16, item 11: checkout team reviewed supplier feeds; no decision needed.
+- Week 16, item 12: marketing team reviewed size charts; no decision needed.
+- Week 16, item 13: marketing team triaged A/B test results; no decision needed.
+- Week 16, item 14: store ops team discussed store pickup SLAs; no decision needed.
+- Week 16, item 15: catalog team reviewed size charts; no decision needed.
+- Week 16, item 16: checkout team tested store pickup SLAs; no decision needed.
+- Week 16, item 17: store ops team reviewed store pickup SLAs; no decision needed.
+- Week 16, item 18: marketing team tested search synonyms; no decision needed.
+- Week 16, item 19: catalog team updated returns flow copy; no decision needed.
+- Week 16, item 20: store ops team discussed store pickup SLAs; no decision needed.
+- Week 17, item 1: marketing team tested store pickup SLAs; no decision needed.
+- Week 17, item 2: catalog team triaged returns flow copy; no decision needed.
+- Week 17, item 3: search team discussed promo calendar; no decision needed.
+- Week 17, item 4: search team updated store pickup SLAs; no decision needed.
+- Week 17, item 5: catalog team discussed returns flow copy; no decision needed.
+- Week 17, item 6: marketing team updated image guidelines; no decision needed.
+- Week 17, item 7: data team reviewed A/B test results; no decision needed.
+- Week 17, item 8: catalog team tested returns flow copy; no decision needed.
+- Week 17, item 9: search team documented taxonomy changes; no decision needed.
+- Week 17, item 10: checkout team discussed A/B test results; no decision needed.
+- Week 17, item 11: data team discussed promo calendar; no decision needed.
+- Week 17, item 12: data team documented store pickup SLAs; no decision needed.
+- Week 17, item 13: store ops team discussed search synonyms; no decision needed.
+- Week 17, item 14: catalog team tested search synonyms; no decision needed.
+- Week 17, item 15: marketing team documented store pickup SLAs; no decision needed.
+- Week 17, item 16: store ops team documented supplier feeds; no decision needed.
+- Week 17, item 17: marketing team documented image guidelines; no decision needed.
+- Week 17, item 18: store ops team tested search synonyms; no decision needed.
+- Week 17, item 19: store ops team documented A/B test results; no decision needed.
+- Week 17, item 20: search team reviewed taxonomy changes; no decision needed.
+- Week 18, item 1: catalog team documented store pickup SLAs; no decision needed.
+- Week 18, item 2: catalog team triaged image guidelines; no decision needed.
+- Week 18, item 3: search team triaged A/B test results; no decision needed.
+- Week 18, item 4: search team triaged promo calendar; no decision needed.
+- Week 18, item 5: search team triaged size charts; no decision needed.
+- Week 18, item 6: store ops team reviewed supplier feeds; no decision needed.
+- Week 18, item 7: store ops team reviewed returns flow copy; no decision needed.
+- Week 18, item 8: store ops team tested taxonomy changes; no decision needed.
+- Week 18, item 9: marketing team updated size charts; no decision needed.
+- Week 18, item 10: store ops team discussed image guidelines; no decision needed.
+- Week 18, item 11: checkout team triaged supplier feeds; no decision needed.
+- Week 18, item 12: data team triaged A/B test results; no decision needed.
+- Week 18, item 13: catalog team triaged store pickup SLAs; no decision needed.
+- Week 18, item 14: search team triaged promo calendar; no decision needed.
+- Week 18, item 15: search team triaged A/B test results; no decision needed.
+- Week 18, item 16: search team reviewed size charts; no decision needed.
+- Week 18, item 17: search team tested promo calendar; no decision needed.
+- Week 18, item 18: search team triaged taxonomy changes; no decision needed.
+- Week 18, item 19: catalog team documented supplier feeds; no decision needed.
+- Week 18, item 20: checkout team triaged search synonyms; no decision needed.
+- Week 19, item 1: marketing team documented A/B test results; no decision needed.
+- Week 19, item 2: catalog team triaged promo calendar; no decision needed.
+- Week 19, item 3: search team documented supplier feeds; no decision needed.
+- Week 19, item 4: marketing team documented image guidelines; no decision needed.
+- Week 19, item 5: search team triaged A/B test results; no decision needed.
+- Week 19, item 6: checkout team documented product attribute rules; no decision needed.
+- Week 19, item 7: data team updated A/B test results; no decision needed.
+- Week 19, item 8: data team tested search synonyms; no decision needed.
+- Week 19, item 9: marketing team reviewed store pickup SLAs; no decision needed.
+- Week 19, item 10: marketing team triaged returns flow copy; no decision needed.
+- Week 19, item 11: checkout team tested image guidelines; no decision needed.
+- Week 19, item 12: store ops team triaged store pickup SLAs; no decision needed.
+- Week 19, item 13: search team tested A/B test results; no decision needed.
+- Week 19, item 14: store ops team updated product attribute rules; no decision needed.
+- Week 19, item 15: data team tested product attribute rules; no decision needed.
+- Week 19, item 16: marketing team triaged returns flow copy; no decision needed.
+- Week 19, item 17: store ops team tested size charts; no decision needed.
+- Week 19, item 18: store ops team reviewed search synonyms; no decision needed.
+- Week 19, item 19: search team updated store pickup SLAs; no decision needed.
+- Week 19, item 20: catalog team documented product attribute rules; no decision needed.
+- Week 20, item 1: marketing team triaged supplier feeds; no decision needed.
+- Week 20, item 2: data team discussed A/B test results; no decision needed.
+- Week 20, item 3: marketing team tested product attribute rules; no decision needed.
+- Week 20, item 4: marketing team triaged size charts; no decision needed.
+- Week 20, item 5: checkout team reviewed supplier feeds; no decision needed.
+- Week 20, item 6: data team discussed search synonyms; no decision needed.
+- Week 20, item 7: data team updated returns flow copy; no decision needed.
+- Week 20, item 8: marketing team triaged supplier feeds; no decision needed.
+- Week 20, item 9: store ops team discussed size charts; no decision needed.
+- Week 20, item 10: data team reviewed promo calendar; no decision needed.
+- Week 20, item 11: store ops team tested image guidelines; no decision needed.
+- Week 20, item 12: marketing team reviewed image guidelines; no decision needed.
+- Week 20, item 13: store ops team discussed image guidelines; no decision needed.
+- Week 20, item 14: search team tested returns flow copy; no decision needed.
+- Week 20, item 15: marketing team updated taxonomy changes; no decision needed.
+- Week 20, item 16: store ops team tested product attribute rules; no decision needed.
+- Week 20, item 17: catalog team triaged product attribute rules; no decision needed.
+- Week 20, item 18: marketing team documented product attribute rules; no decision needed.
+- Week 20, item 19: checkout team documented returns flow copy; no decision needed.
+- Week 20, item 20: data team updated returns flow copy; no decision needed.

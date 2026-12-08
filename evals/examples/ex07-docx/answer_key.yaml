@@ -1,0 +1,61 @@
+company: The Home Depot
+scenario: 'A Word requirements document plus short call notes: an assistant for contractors'' bulk quotes.'
+source: hand-written
+facts:
+- id: F1
+  text: 'Goal: a bulk quote within one business day.'
+  doc_id: 01-requirements
+  line: 2
+  quote: get a bulk quote within one business day
+- id: F2
+  text: Today quotes take three to five business days, by hand.
+  doc_id: 01-requirements
+  line: 3
+  quote: takes three to five business days
+- id: F3
+  text: It must read material lists in PDF or spreadsheet form.
+  doc_id: 01-requirements
+  line: 4
+  quote: read a contractor's material list in PDF or spreadsheet form
+- id: F4
+  text: Discounts follow existing Pro pricing tiers; none invented.
+  doc_id: 01-requirements
+  line: 6
+  quote: must not invent discounts
+- id: F5
+  text: A sales associate approves every quote.
+  doc_id: 01-requirements
+  line: 7
+  quote: A sales associate approves every quote
+- id: F6
+  text: Delivery scheduling is out of scope for the first release.
+  doc_id: 01-requirements
+  line: 8
+  quote: 'Out of scope for the first release: delivery scheduling'
+- id: F7
+  text: About 400 quotes a week.
+  doc_id: 02-notes
+  line: 2
+  quote: about 400 quotes a week
+- id: F8
+  text: They want to start in one region.
+  doc_id: 02-notes
+  line: 3
+  quote: start with one region
+gaps:
+- id: G1
+  text: Which region the pilot runs in.
+- id: G2
+  text: Where product and pricing data comes from and how it is accessed.
+- id: G3
+  text: How unmatched items are handled and by whom.
+- id: G4
+  text: Budget and timeline.
+contradictions: []
+doc_requests:
+- id: R1
+  text: Sample contractor material lists
+- id: R2
+  text: Pro pricing tier rules
+expect:
+  min_options: 2

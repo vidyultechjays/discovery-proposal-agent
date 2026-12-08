@@ -1,0 +1,43 @@
+company: Target
+scenario: 'Four long working logs (about 1,600 lines) with a handful of real decisions buried in routine entries: an assistant
+  that fixes product attribute data.'
+source: hand-written
+facts:
+- id: F1
+  text: Attribute changes need merchandiser approval.
+  doc_id: 01-catalog-log
+  line: 59
+  quote: may only change attributes after a merchandiser approves
+- id: F2
+  text: The pilot category is home textiles.
+  doc_id: 01-catalog-log
+  line: 235
+  quote: first category for the pilot is home textiles
+- id: F3
+  text: 23% of zero-result searches in home textiles come from missing size attributes.
+  doc_id: 02-search-log
+  line: 120
+  quote: 23 percent of zero-result searches
+- id: F4
+  text: Product data can't leave the company's own cloud account.
+  doc_id: 03-data-log
+  line: 303
+  quote: product data can't leave the company's own cloud account
+- id: F5
+  text: The pilot budget is capped at 120k for the first quarter.
+  doc_id: 04-steering
+  line: 14
+  quote: pilot budget is capped at 120k
+gaps:
+- id: G1
+  text: Nobody is named as the business owner for the pilot.
+- id: G2
+  text: Which cloud provider and which data systems hold the product data.
+- id: G3
+  text: How success will be measured beyond zero-result searches.
+contradictions: []
+doc_requests:
+- id: R1
+  text: Attribute schema for home textiles
+expect:
+  min_options: 2

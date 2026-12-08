@@ -1,0 +1,9 @@
+Subject: Follow-up on the assistant idea
+
+Hi team,
+
+One more requirement: the assistant must never give a price that differs from the checkout price.
+Also, our legal team wants every product claim to come from our own product data, not the web.
+
+Thanks,
+Head of Digital Product

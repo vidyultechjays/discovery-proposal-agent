@@ -1,0 +1,39 @@
+company: Nike
+scenario: 'One email only: a request for an assistant that answers store staff questions about product care.'
+source: hand-written
+facts:
+- id: F1
+  text: Staff get many product care questions about technical fabrics.
+  doc_id: 01-email
+  line: 5
+  quote: questions about how to wash and care for technical fabrics
+- id: F2
+  text: They want an assistant on staff tablets using product care guides.
+  doc_id: 01-email
+  line: 6
+  quote: assistant on the staff tablets
+- id: F3
+  text: It must work in English and Spanish.
+  doc_id: 01-email
+  line: 7
+  quote: work in English and Spanish
+- id: F4
+  text: No budget has been set.
+  doc_id: 01-email
+  line: 8
+  quote: have not set a budget yet
+gaps:
+- id: G1
+  text: How many stores and staff would use it.
+- id: G2
+  text: Where the product care guides live and in what format.
+- id: G3
+  text: Whether it needs to work offline in stores.
+- id: G4
+  text: Timeline and success measures.
+contradictions: []
+doc_requests:
+- id: R1
+  text: A sample of the product care guides
+expect:
+  min_options: 2

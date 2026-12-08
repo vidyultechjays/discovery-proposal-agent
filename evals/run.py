@@ -15,7 +15,7 @@ from discovery.llm import ModelUnavailable
 from evals.scoring import score_case
 
 DEFAULT_DIRS = [Path("evals/examples"), Path("evals/cases")]
-METRICS = ["fact_recall", "citation_validity", "gap_recall", "contradiction_recall"]
+METRICS = ["fact_recall", "citation_validity", "gap_recall", "contradiction_recall"]  # per-case quality
 
 
 def find_cases(dirs: list[Path]) -> list[Path]:
@@ -41,7 +41,8 @@ def run_eval(dirs: list[Path], settings: Settings, results_dir: Path = Path("eva
         row: dict = {"case": case.name, "source": key.get("source")}
         print(f"running {case.name} ...", flush=True)
         try:
-            result = run_fn(case, settings)
+            case_settings = settings.model_copy(update={"fault": key["faults"]}) if key.get("faults") else settings
+            result = run_fn(case, case_settings)
             row.update(score_case(result.brief, key, load_bundle(case), judge, settings.judge_model))
             row.update(run_id=result.run_id, cost_usd=result.cost_usd, latency_s=result.latency_ms / 1000,
                        steps=result.steps, tokens=result.total_tokens)
@@ -74,7 +75,8 @@ def summarize(rows: list[dict]) -> dict:
     return {"cases": len(rows), "passed": sum(r.get("passed") is True for r in rows),
             "errors": sum("error" in r for r in rows),
             "guard_dropped": sum(r.get("guard_dropped", 0) for r in rows), **{f"mean_{m}": mean(m) for m in METRICS},
-            "total_cost_usd": round(sum(r.get("cost_usd", 0) for r in rows), 4), "mean_latency_s": mean("latency_s")}
+            "total_cost_usd": round(sum(r.get("cost_usd", 0) for r in rows), 4),
+            "mean_cost_usd": mean("cost_usd"), "mean_latency_s": mean("latency_s")}
 
 
 def format_table(data: dict) -> str:
@@ -94,5 +96,6 @@ def format_table(data: dict) -> str:
     lines.append(f"\npassed {s['passed']}/{s['cases']} (errors: {s['errors']})  model={data['model']}  "
                  f"judge={data['judge_model']}  guard dropped {s.get('guard_dropped', 0)} Known items")
     lines.append("means: " + "  ".join(f"{m}={cell(s[f'mean_{m}'])}" for m in METRICS))
-    lines.append(f"total cost=${s['total_cost_usd']:.4f}  mean latency={cell(s['mean_latency_s'])}s")
+    lines.append(f"total cost=${s['total_cost_usd']:.4f}  mean cost per run=${cell(s.get('mean_cost_usd'))}  "
+                 f"mean latency={cell(s['mean_latency_s'])}s")
     return "\n".join(lines)

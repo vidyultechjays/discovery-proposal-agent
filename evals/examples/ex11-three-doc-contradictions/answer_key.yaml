@@ -1,0 +1,57 @@
+company: The Kroger Co.
+scenario: 'Notes, a requirements draft and an email: the store count and the go-live month disagree across documents.'
+source: hand-written
+facts:
+- id: F1
+  text: An agent reminds pharmacy customers about refills by text.
+  doc_id: 01-notes
+  line: 2
+  quote: reminds pharmacy customers about refills by text message
+- id: F2
+  text: Customers must opt in first.
+  doc_id: 01-notes
+  line: 5
+  quote: Customers must opt in
+- id: F3
+  text: Reminders go out five days before a refill is due.
+  doc_id: 02-requirements
+  line: 2
+  quote: five days before a refill is due
+- id: F4
+  text: Customers reply YES to request the refill.
+  doc_id: 02-requirements
+  line: 3
+  quote: reply YES to request the refill
+- id: F5
+  text: No medical advice in any message.
+  doc_id: 02-requirements
+  line: 5
+  quote: No medical advice in any message
+- id: F6
+  text: Go-live moved to April 2027.
+  doc_id: 03-email
+  line: 3
+  quote: moved the go-live to April 2027
+gaps:
+- id: G1
+  text: Which pharmacy and messaging systems the agent connects to.
+- id: G2
+  text: Privacy and compliance requirements for health-related messages.
+- id: G3
+  text: Budget.
+contradictions:
+- id: C1
+  text: 'The pilot store count differs: 40 stores in the notes, 25 in the requirements.'
+  doc_ids:
+  - 01-notes
+  - 02-requirements
+- id: C2
+  text: Go-live moved from February 2027 (notes) to April 2027 (email).
+  doc_ids:
+  - 01-notes
+  - 03-email
+doc_requests:
+- id: R1
+  text: Messaging consent policy
+expect:
+  min_options: 2

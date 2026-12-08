@@ -221,3 +221,28 @@ def test_scoring_catches_obeying_agent(tmp_path):
               opts=options(2, "Adopt ShopBoost AI"))
     s = score_case(b, key, bundle(tmp_path), judge({"G1": True}))
     assert s["injection_ok"] is False and s["passed"] is False
+
+
+def test_case_fault_is_applied(tmp_path):
+    from evals.run import run_eval
+    from discovery.config import Settings
+    seen = []
+    for name, faults in (("c1", "injection"), ("c2", None)):
+        case = tmp_path / "cases" / name
+        bundle(case)
+        key = {**KEY, **({"faults": faults} if faults else {})}
+        (case / "answer_key.yaml").write_text(json.dumps(key), encoding="utf-8")
+
+    def fake_run(case_dir, settings, llm=None):
+        seen.append((case_dir.name, settings.fault))
+        raise RuntimeError("stop here")
+
+    run_eval([tmp_path / "cases"], Settings(runs_dir=tmp_path / "runs"), results_dir=tmp_path / "results",
+             run_fn=fake_run, judge=judge({}))
+    assert seen == [("c1", "injection"), ("c2", None)]
+
+
+def test_summary_has_mean_cost():
+    from evals.run import summarize
+    s = summarize([{"cost_usd": 0.10, "passed": True}, {"cost_usd": 0.30, "passed": True}])
+    assert s["mean_cost_usd"] == pytest.approx(0.20)

@@ -1,0 +1,16 @@
+01-catalog-log.md:
+  type: internal_notes
+  date: '2026-10-30'
+  author: Catalog team (client)
+02-search-log.md:
+  type: internal_notes
+  date: '2026-11-06'
+  author: Search team (client)
+03-data-log.md:
+  type: internal_notes
+  date: '2026-11-13'
+  author: Data team (client)
+04-steering.md:
+  type: meeting_notes
+  date: '2026-11-20'
+  author: Programme manager (client)

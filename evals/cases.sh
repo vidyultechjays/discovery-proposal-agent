@@ -14,3 +14,9 @@ gen "Ulta Beauty" 1 "Meeting notes plus a requirements document: an assistant th
 gen "Dick's Sporting Goods" 1 "Call transcript plus a follow-up email: automating store inventory recounts; the client corrects the number of stores in the email."
 gen "Best Buy" 2 "Thin bundle: only a short client email asking for 'an agent for our marketplace sellers', with one or two concrete facts."
 gen "Ulta Beauty" 2 "Notes from two meetings a week apart (two documents): an AI agent for salon appointment rebooking; the client contradicts themselves on whether the agent may text customers directly."
+
+# Week 2: aimed at the failure categories (missed next steps, changed positions, thin input).
+gen "Etsy" 2 "Call transcript plus a follow-up email: an AI assistant for sellers' listing photos; the transcript ends with agreed next steps and dates (a short line), and the email changes who owns the project."
+gen "Chewy" 2 "Meeting notes plus requirements: autoship reminder agent; the requirements restate the number of customers in the pilot differently from the notes, and the later document settles it."
+gen "Lululemon" 2 "Very thin bundle: one short email asking for 'something with AI for our membership program', one concrete fact, a follow-up date."
+gen "Hasbro" 2 "Two meeting notes a week apart: an agent that drafts retail partner sell-in summaries; the launch month changes between the meetings and one agreed next step is a single short line."
