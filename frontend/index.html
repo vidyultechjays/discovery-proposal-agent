@@ -121,8 +121,8 @@ td.args{max-width:420px;word-break:break-word}
 <script>
 "use strict";
 const DOC_TYPES = ["meeting_notes","transcript","email","deck","requirements","internal_notes","other"];
-const STAGES = ["extract_known","find_gaps","research","generate_options","render_report"];
-const STAGE_LABEL = {extract_known:"1 Extract known",find_gaps:"2 Find gaps",research:"3 Research",generate_options:"4 Options",render_report:"5 Report"};
+const STAGES = ["extract_known","find_gaps","research","generate_options","write_proposal","render_report"];
+const STAGE_LABEL = {extract_known:"1 Extract known",find_gaps:"2 Find gaps",research:"3 Research",generate_options:"4 Options",write_proposal:"5 Proposal",render_report:"6 Report"};
 let runs = [], current = null, pollTimer = null, pending = [];
 
 function el(tag, attrs = {}, ...kids) {

@@ -31,8 +31,10 @@ from discovery.documents import Bundle, load_bundle
 from discovery.llm import LLMClient
 from discovery.raw_loop import FINAL_ASK, PROMPT as RESEARCH_PROMPT, _context, _parse_findings, to_findings
 from discovery.review import MAX_REJECT_ROUNDS, ReviewDecision, apply_decision, review_label
+from discovery.schemas import Proposal
 from discovery.schemas import Brief, Finding, KnownItem, Option, RunResult, UnknownItem
-from discovery.stages import extract_known_with_proposed, find_gaps, generate_options, render_report
+from discovery.stages import (extract_known_with_proposed, find_gaps, generate_options, render_proposal,
+                              render_report, write_proposal)
 from discovery.tools import ToolSpec, build_tools, call_tool, openai_tool_defs
 from discovery.trace import Tracer, load_pricing
 
@@ -48,6 +50,7 @@ class EngagementState(TypedDict, total=False):
     review_rounds: int
     feedback: str | None
     stopped_reason: str | None
+    proposal: Proposal | None
     known: list[KnownItem]
     proposed_known: list[KnownItem]
     unknown: list[UnknownItem]
@@ -225,12 +228,19 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
                 "recommended": d.recommended, "review_note": d.feedback}
 
     def after_review(s: EngagementState) -> str:
-        return "generate_options" if s.get("review") is None else "render_report"
+        if s.get("review") is None:
+            return "generate_options"
+        return "render_report" if s["review"] == "rejected" else "write_proposal"
+
+    def proposal(s: EngagementState) -> EngagementState:
+        return {"proposal": write_proposal(s["known"], s["unknown"], s["findings"], s["options"],
+                                           s.get("recommended"), llm, tracer)}
 
     def report(s: EngagementState) -> EngagementState:
         brief = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"], findings=s["findings"],
                       options=s["options"], notes=s["notes"], review=s.get("review"),
-                      review_note=s.get("review_note", ""), recommended=s.get("recommended"))
+                      review_note=s.get("review_note", ""), recommended=s.get("recommended"),
+                      proposal=s.get("proposal"))
         text = render_report(brief, bundle)
         tracer.event("render_report", "stage", chars=len(text))
         return {"report": text}
@@ -251,7 +261,9 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
     g.add_edge(START, order[0])
     for a, b in zip(order, order[1:]):
         g.add_edge(a, b)
-    g.add_conditional_edges("review", after_review, ["generate_options", "render_report"])
+    g.add_node("write_proposal", counter.wrap(proposal))
+    g.add_conditional_edges("review", after_review, ["generate_options", "write_proposal", "render_report"])
+    g.add_edge("write_proposal", "render_report")
     g.add_edge("render_report", END)
     return g.compile(checkpointer=checkpointer)
 
@@ -363,7 +375,8 @@ def _drive(run_id: str, bundle: Bundle, settings: Settings, llm: Any, graph_inpu
             reason = f"stopped: {e.reason} reached before {nxt}"
             tracer.event("budget", "budget", stopped=reason, spent_usd=round(budget.spent_usd, 6),
                          model_calls=budget.calls)
-            graph.update_state(config, {"stopped_reason": reason, "review": "not reviewed: stopped early",
+            graph.update_state(config, {"stopped_reason": reason,
+                                        "review": snapshot.values.get("review") or "not reviewed: stopped early",
                                         **counter.spent()})
             values = dict(graph.get_state(config).values)
             return _finish_stopped(run_id, bundle, values, tracer, counter.n,
@@ -391,6 +404,8 @@ def _finish(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: in
     run_dir = tracer.run_dir
     result = _result(run_id, bundle, values, tracer, steps, latency_ms)
     result.report_path.write_text(values["report"], encoding="utf-8")
+    if result.brief.proposal and not values.get("stopped_reason"):
+        (run_dir / "proposal.md").write_text(render_proposal(result.brief.proposal, bundle.name), encoding="utf-8")
     (run_dir / "brief.json").write_text(result.brief.model_dump_json(indent=2), encoding="utf-8")
     tracer.run_summary(stopped_reason=values.get("stopped_reason"), review=values.get("review"))
     return result
@@ -401,7 +416,8 @@ def _result(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: in
     brief = Brief(bundle=bundle.name, known=values.get("known", []), proposed_known=values.get("proposed_known", []),
                   unknown=values.get("unknown", []), findings=values.get("findings", []),
                   options=values.get("options", []), notes=values.get("notes", []), review=values.get("review"),
-                  review_note=values.get("review_note", ""), recommended=values.get("recommended"))
+                  review_note=values.get("review_note", ""), recommended=values.get("recommended"),
+                  proposal=values.get("proposal"))
     t = tracer.totals()
     return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=tracer.run_dir / "report.md",
                      total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"], latency_ms=latency_ms,

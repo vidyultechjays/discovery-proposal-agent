@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 Provenance = Literal["client_docs", "company_research", "landscape", "inferred"]
 
@@ -44,6 +44,30 @@ class Option(BaseModel):
     based_on: list[str]
 
 
+PROPOSAL_SECTIONS = ("Context", "Our understanding", "Options considered", "Recommended approach", "Phases",
+                     "Assumptions and risks", "Next steps")
+
+
+class ProposalSection(BaseModel):
+    title: str
+    body: str
+    based_on: list[str] = []
+
+
+class Proposal(BaseModel):
+    """The client-facing draft, written only after the options are approved."""
+    recommended_option: str
+    sections: list[ProposalSection]
+
+    @field_validator("sections")
+    @classmethod
+    def fixed_sections(cls, v):
+        titles = tuple(s.title for s in v)
+        if titles != PROPOSAL_SECTIONS:
+            raise ValueError(f"sections must be exactly {list(PROPOSAL_SECTIONS)} in that order, got {list(titles)}")
+        return v
+
+
 class Brief(BaseModel):
     bundle: str
     known: list[KnownItem] = []
@@ -55,6 +79,7 @@ class Brief(BaseModel):
     review: str | None = None  # e.g. "approved (dropped O3)", "auto-approved (no reviewer)", "rejected"
     review_note: str = ""
     recommended: str | None = None
+    proposal: Proposal | None = None
 
 
 class RunResult(BaseModel):

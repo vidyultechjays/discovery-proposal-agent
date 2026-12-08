@@ -38,9 +38,15 @@ OPTIONS = _j({"options": [
      "based_on": ["L1"]}]})
 
 
+PROPOSAL = _j({"recommended_option": "O1", "sections": [
+    {"title": t, "body": f"{t}: drafted from the approved options.", "based_on": ["K1"]}
+    for t in ("Context", "Our understanding", "Options considered", "Recommended approach", "Phases",
+              "Assumptions and risks", "Next steps")]})
+
+
 def script(*research_turns: ChatResult) -> list[ChatResult]:
-    """A whole run: extract, gaps, the given research turns, findings, options."""
-    return [KNOWN, UNKNOWN, *research_turns, FINDINGS, OPTIONS]
+    """A whole approved run: extract, gaps, the given research turns, findings, options, proposal."""
+    return [KNOWN, UNKNOWN, *research_turns, FINDINGS, OPTIONS, PROPOSAL]
 
 
 def make_bundle(work: Path) -> Path:

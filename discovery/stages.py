@@ -10,7 +10,7 @@ from pydantic import BaseModel, ValidationError, field_validator
 
 from discovery.citations import validate_citation
 from discovery.documents import Bundle
-from discovery.schemas import Brief, Finding, KnownItem, Option, UnknownItem
+from discovery.schemas import Brief, Finding, KnownItem, Option, Proposal, UnknownItem
 from discovery.tools import attr, neutralize
 from discovery.trace import Tracer
 
@@ -122,6 +122,41 @@ def generate_options(bundle: Bundle, known: list[KnownItem], unknown: list[Unkno
     opts = [o.model_copy(update={"based_on": [i for i in o.based_on if i in valid_ids]}) for o in out.options]
     tracer.event("generate_options", "stage", options=len(opts))
     return opts
+
+
+def write_proposal(known: list[KnownItem], unknown: list[UnknownItem], findings: list[Finding],
+                   options: list[Option], recommended: str | None, llm, tracer: Tracer) -> Proposal:
+    """One model call for the client-facing draft. The reviewer's recommended option, when given, wins."""
+    ctx = "\n".join([
+        "Known (client-stated):", *(f"- {k.id} [{k.kind}] {k.text}" for k in known),
+        "", "Open questions (turn these into assumptions to confirm or next steps):",
+        *(f"- {u.id} [{u.kind}] {u.text}" for u in unknown),
+        "", "Research findings (public web, not client-stated):", *(f"- {f.id} {f.text}" for f in findings),
+        "", "Approved options:", *(f"- {o.id} {o.title}: {o.summary}" for o in options),
+        "", f"Recommended option: {recommended} (chosen by the reviewer; use it)" if recommended
+        else "Recommend the option that best fits what the client stated, and say why.",
+    ])
+    out = _json_call(llm, [{"role": "system", "content": _prompt("proposal")},
+                           {"role": "user", "content": ctx}], Proposal, "write_proposal")
+    valid = {k.id for k in known} | {f.id for f in findings} | {o.id for o in options}
+    sections = [s.model_copy(update={"based_on": [i for i in s.based_on if i in valid]}) for s in out.sections]
+    rec = out.recommended_option
+    if recommended and rec != recommended:
+        tracer.event("write_proposal", "guard", reason=f"model recommended {rec}; reviewer chose {recommended}")
+        rec = recommended
+    elif rec not in {o.id for o in options}:
+        rec = options[0].id
+    tracer.event("write_proposal", "stage", sections=len(sections), recommended=rec)
+    return Proposal(recommended_option=rec, sections=sections)
+
+
+def render_proposal(p: Proposal, bundle_name: str) -> str:
+    lines = [f"# Proposal draft: {bundle_name}", "",
+             "*Draft for discussion, prepared after our discovery meeting. Written by an agent and approved "
+             "by a reviewer; check it before sending.*", "", f"Recommended option: {p.recommended_option}", ""]
+    for s in p.sections:
+        lines += [f"## {s.title}", "", s.body, ""]
+    return "\n".join(lines)
 
 
 def render_report(brief: Brief, bundle: Bundle | None = None) -> str:

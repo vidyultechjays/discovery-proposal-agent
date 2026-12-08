@@ -8,6 +8,7 @@ from discovery import tools as T
 from discovery.cli import main
 from discovery.config import Settings
 from discovery.llm import ChatResult, FakeLLM
+from discovery.harness_check import PROPOSAL
 from discovery.pipeline import RunNotFound, resume_engagement, run_engagement
 from discovery.stages import StageError
 
@@ -41,7 +42,7 @@ def settings(tmp_path, monkeypatch):
 
 
 def full():
-    return [KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS, OPTIONS]
+    return [KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS, OPTIONS, PROPOSAL]
 
 
 def test_resume_after_crash_skips_finished_stages(settings):
@@ -49,9 +50,9 @@ def test_resume_after_crash_skips_finished_stages(settings):
         run_engagement(FIXTURE, settings, llm=FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS,
                                                         BAD, BAD]), auto_approve=True)
     run_id = next((settings.runs_dir).glob("*-bundle_basic")).name
-    llm = FakeLLM([OPTIONS])
+    llm = FakeLLM([OPTIONS, PROPOSAL])
     result = resume_engagement(run_id, settings, llm=llm, auto_approve=True)
-    assert [c["step"] for c in llm.calls] == ["generate_options"]
+    assert [c["step"] for c in llm.calls] == ["generate_options", "write_proposal"]
     assert result.report_path.exists() and [o.id for o in result.brief.options] == ["O1", "O2"]
     assert result.run_id == run_id and result.brief.known[0].id == "K1"
 

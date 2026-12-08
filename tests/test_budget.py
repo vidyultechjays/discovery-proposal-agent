@@ -8,6 +8,7 @@ from discovery.budget import Budget, BudgetedLLM, BudgetExceeded
 from discovery.cli import main
 from discovery.config import Settings
 from discovery.llm import ChatResult, FakeLLM
+from discovery.harness_check import PROPOSAL
 from discovery.pipeline import resume_engagement, run_engagement
 
 FIXTURE = Path(__file__).parent / "fixtures" / "bundle_basic"
@@ -93,7 +94,7 @@ def test_cli_cost_cap_exits_3(settings, monkeypatch, capsys):
 def test_reserve_lets_options_run(settings):
     # $10 cap, reserve from $8. extract+gaps cost $9, so research skips its tool loop but options still run.
     settings = settings.model_copy(update={"max_run_cost_usd": 10.0})
-    llm = FakeLLM([known(1_500_000), unknown(1_500_000), OPTIONS])
+    llm = FakeLLM([known(1_500_000), unknown(1_500_000), OPTIONS, PROPOSAL])
     result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     assert result.stopped_reason is None and [o.id for o in result.brief.options] == ["O1", "O2"]
     assert any("budget reserve" in n for n in result.brief.notes)
@@ -104,7 +105,7 @@ def test_resume_raises_cap(settings):
     settings = settings.model_copy(update={"max_run_cost_usd": 2.0})
     first = run_engagement(FIXTURE, settings, llm=FakeLLM([known(1_000_000)]), auto_approve=True)
     assert first.stopped_reason
-    llm = FakeLLM([unknown(), tool_call("list_documents", {}), FINDINGS, OPTIONS])
+    llm = FakeLLM([unknown(), tool_call("list_documents", {}), FINDINGS, OPTIONS, PROPOSAL])
     done = resume_engagement(first.run_id, settings, llm=llm, max_cost=50.0)
     assert done.stopped_reason is None and done.brief.options
     assert [c["step"] for c in llm.calls][0] == "find_gaps"

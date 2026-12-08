@@ -8,6 +8,7 @@ from discovery import tools as T
 from discovery.cli import main
 from discovery.config import Settings
 from discovery.llm import ChatResult, FakeLLM
+from discovery.harness_check import PROPOSAL
 from discovery.pipeline import resume_engagement, run_engagement
 from discovery.review import ReviewDecision, apply_decision, prompt_review
 from discovery.schemas import Option
@@ -45,7 +46,8 @@ def start(settings, *extra):
 
 
 def test_auto_approve_no_pause(settings):
-    r = run_engagement(FIXTURE, settings, llm=FakeLLM([KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS]), auto_approve=True)
+    r = run_engagement(FIXTURE, settings, llm=FakeLLM([KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS, PROPOSAL]),
+                       auto_approve=True)
     assert r.review == "auto-approved (no reviewer)" and not r.awaiting_review
     assert "**Review:** auto-approved (no reviewer)" in r.report_path.read_text(encoding="utf-8")
 
@@ -53,7 +55,7 @@ def test_auto_approve_no_pause(settings):
 def test_pause_then_drop(settings):
     r = start(settings)
     assert r.awaiting_review and not r.report_path.exists() and len(r.brief.options) == 3
-    done = resume_engagement(r.run_id, settings, llm=FakeLLM([]),
+    done = resume_engagement(r.run_id, settings, llm=FakeLLM([PROPOSAL]),
                              decision=ReviewDecision(action="drop", drop=["O2"], recommended="O1").model_dump())
     assert [o.id for o in done.brief.options] == ["O1", "O3"] and not done.awaiting_review
     report = done.report_path.read_text(encoding="utf-8")
@@ -110,7 +112,7 @@ def _patch_run(monkeypatch, settings, script):
     monkeypatch.setattr(P, "run_engagement", lambda b, s, **kw: real_run(
         b, s.model_copy(update={"runs_dir": settings.runs_dir}), llm=FakeLLM(script), **kw))
     monkeypatch.setattr(P, "resume_engagement", lambda rid, s, **kw: real_resume(
-        rid, s.model_copy(update={"runs_dir": settings.runs_dir}), llm=FakeLLM([]), **kw))
+        rid, s.model_copy(update={"runs_dir": settings.runs_dir}), llm=FakeLLM([PROPOSAL]), **kw))
 
 
 def test_cli_no_tty_exits_4(settings, monkeypatch, capsys):
@@ -130,7 +132,7 @@ def test_cli_tty_eof_exits_4_no_traceback(settings, monkeypatch, capsys):
 
 
 def test_cli_auto_approve_exits_0(settings, monkeypatch):
-    _patch_run(monkeypatch, settings, [KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS])
+    _patch_run(monkeypatch, settings, [KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS, PROPOSAL])
     monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
     assert main(["run", str(FIXTURE), "--auto-approve"]) == 0
 
@@ -144,7 +146,8 @@ def test_cli_review_with_flags(settings, monkeypatch):
 
 
 def test_review_not_awaiting_exits_2(settings, monkeypatch, capsys):
-    r = run_engagement(FIXTURE, settings, llm=FakeLLM([KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS]), auto_approve=True)
+    r = run_engagement(FIXTURE, settings, llm=FakeLLM([KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS, PROPOSAL]),
+                       auto_approve=True)
     _patch_run(monkeypatch, settings, [])
     assert main(["review", r.run_id, "--approve"]) == 2
     assert "is not awaiting review" in capsys.readouterr().err

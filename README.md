@@ -100,6 +100,7 @@ The command prints the report path, a summary line (`steps=… tokens=… cost=$
 | File | What it is |
 |---|---|
 | `report.md` | The brief: the review decision, Known (with `[doc:line]` citations), Unknown & questions, Landscape (with links), Options, Run notes |
+| `proposal.md` | A client-facing proposal draft (7 sections), written only after the options are approved. Not written when they're rejected or a cap stopped the run |
 | `brief.json` | The same brief as data. `proposed_known` is the model's Known list before the citation guard |
 | `trace.jsonl` | One JSON line per event: sizes, times, costs (see [Trace](#trace)) |
 | `transcript.jsonl` | The text: every message sent to the model and its reply, every tool result in full |
@@ -180,7 +181,8 @@ The command runs the agent on every case, scores each against its `answer_key.ya
    |                      tools: web_search, fetch_page, list_documents, read_document   |
    | 4 generate_options LLM -> 2-3 options linked to Known / finding ids                 |
    | 5 review           PAUSE: approve / drop / reject with feedback (-> back to 4)      |
-   | 6 render_report    markdown brief, with the review decision                         |
+   | 6 write_proposal   LLM -> client-facing draft (only after approval)                 |
+   | 7 render_report    markdown brief, with the review decision                         |
    +-------------------------------------------------------------------------------------+
         | state saved after every node -> runs/checkpoints.sqlite (thread id = run id)
         | every model call and tool call -> runs/<id>/trace.jsonl + transcript.jsonl
@@ -290,4 +292,4 @@ Model `claude/sonnet` (judge: `claude/sonnet`). 15 cases, one run each.
 - **Injection defence is mostly an instruction, not a guarantee.** Document and web text is wrapped as untrusted, and wrapper tags inside it are defused. `fetch_page` only opens public http(s) addresses and downloads at most 1 MB per page. The agent's tools only read; the review pause sits before the brief is final; the eval's injection check looks at the options. A model can still be swayed by persuasive text.
 - **Context trimming is blunt.** Research drops the oldest tool results (never the task) when it nears its budget; it doesn't summarise them.
 - **One machine.** Saved state is a SQLite file in `runs/`; a run can't move to another machine.
-- **Not built yet:** the client-facing proposal draft, company research, stakeholder context, adding a later meeting's documents, and a review screen in the web UI (see DECISIONS.md for what made the Week 2 cut).
+- **Not built yet:** a Proposal tab in the web UI (the draft is in `proposal.md` and `brief.json`), company research, stakeholder context, adding a later meeting's documents, and a review screen in the web UI (see DECISIONS.md for what made the Week 2 cut).
