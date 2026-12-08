@@ -158,3 +158,17 @@ Dated log of choices and why. Newest at the bottom.
   - **Upload checks:** at most 10 files; `.md`/`.txt` up to 200k characters, `.docx` up to 5 MB and it must parse; one run at a time. File names are cleaned (odd characters become `_`, brackets allowed) rather than rejected, because real names like `Notes (1).docx` were being refused. Paths, drive letters and names that clean to the same file are still refused.
 - **Checked by:** 45 tests (upload checks, path tricks, the single-run lock, errors and the HTTP endpoints), and live runs from the browser on synthetic bundles.
 - **Lesson:** the first real upload was a real meeting transcript, against the bootcamp's no-client-data rule. The page now says to use synthetic, public or internal material only. A data-handling check belongs in the Week 2 harness.
+
+## 2026-12-08: Week 2 plan and failure categories
+- **Week 1 result:** 99/100. The one lost point (runs end to end, 19/20) came with this feedback: *"Make setup self-contained, for example by documenting a plain OpenAI-key path that works without the gateway."* Fixed in Week 2 (README setup path B).
+- **Week 2 is graded on robustness, observability and cost awareness.** Plan: `docs/plans/2026-12-08-week2-harness-plan.md`, design: `docs/specs/2026-12-08-week2-harness-design.md`. Tier 1 is every playbook Week 2 item. Tier 2 is the product features (proposal draft, PDF/PPTX, company research, stakeholder context, a later meeting's documents, web review panel), built in that order only when the day's Tier 1 work is green. Any Tier 2 feature not finished and tested by **Friday 2 PM IST** stays off and is listed here.
+- **Failure categories** (playbook: wrong tool, bad arguments, gave up early, looped, hallucinated), from the two Week 1 eval runs and four recorded live runs:
+
+| Case / run | What happened | Category | Addressed by |
+|---|---|---|---|
+| ex04-thin-bundle (eval 104837) | Missed the short line "Follow up in January" | gave up early (incomplete extraction) | Week 1 prompt fix; new next-steps cases (Task 11) |
+| gen-chewy-s1 (eval 104837) | Missed one fact; used the moved launch date without flagging the change | gave up early + hallucinated (silent resolution) | Week 1 prompt fix; changed-position cases (Task 11) |
+| First live pipeline run (Dec 2) | Research "finished" on turn 1 with no tool calls | gave up early | Week 1 `tool_choice="required"`; harness-check scenarios (Task 4) |
+| Procurement upload (Dec 5) | 3 of 5 searches returned nothing; no injection or tool research | tool returned empty | Actionable empty-result message + retries (Task 2) |
+| ex01 live run (Dec 4) | McKinsey page refused the fetch; finding kept from a snippet | tool failed (handled) | Retries for transient errors only (Task 2); URL grounding stays open |
+| All runs | Prompts and replies not stored, so *why* a search was chosen can't be checked | observability gap | Transcript per run (Task 3) |
