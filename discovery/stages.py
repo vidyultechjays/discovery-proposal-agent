@@ -74,10 +74,20 @@ def extract_known(bundle: Bundle, llm, tracer: Tracer) -> list[KnownItem]:
     return extract_known_with_proposed(bundle, llm, tracer)[1]
 
 
-def extract_known_with_proposed(bundle: Bundle, llm, tracer: Tracer) -> tuple[list[KnownItem], list[KnownItem]]:
-    """(what the model proposed, what survived the citation guard). Evals score the first, users see the second."""
+def extract_known_with_proposed(bundle: Bundle, llm, tracer: Tracer, previous: list[KnownItem] | None = None
+                                ) -> tuple[list[KnownItem], list[KnownItem]]:
+    """(what the model proposed, what survived the citation guard). Evals score the first, users see the second.
+    With `previous` (a later meeting), the model returns the whole current Known list: restated items keep their
+    id and gain citations, and an item a later document changes is a new item with `supersedes`."""
+    user = _docs_block(bundle)
+    if previous:
+        prev = "\n".join(f"- {k.id} [{k.kind}] {k.text}" for k in previous)
+        user += ("\n\nPreviously known (from earlier meetings):\n" + prev + "\n\nReturn the FULL current Known "
+                 "list. Keep a previous item's id when a document restates it, and add the new citation. When a later "
+                 "document changes a previous item, write a new item with a new id and \"supersedes\": \"<old id>\", "
+                 "and leave the old item out. Keep previous items nothing contradicts, with their citations.")
     out = _json_call(llm, [{"role": "system", "content": _prompt("extract_known")},
-                           {"role": "user", "content": _docs_block(bundle)}], _KnownOut, "extract_known")
+                           {"role": "user", "content": user}], _KnownOut, "extract_known")
     kept = []
     for item in out.known:
         valid = []

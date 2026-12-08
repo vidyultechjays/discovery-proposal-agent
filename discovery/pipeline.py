@@ -13,6 +13,7 @@ priced, and tool arguments are validated (subAPI doesn't validate them)."""
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -27,7 +28,7 @@ from langgraph.types import Command, interrupt
 from discovery.budget import Budget, BudgetedLLM, BudgetExceeded
 from discovery.config import Settings
 from discovery.context import check_bundle_size, estimate_tokens, trim_tool_results
-from discovery.documents import Bundle, load_bundle
+from discovery.documents import Bundle, load_bundle, load_bundles
 from discovery.llm import LLMClient
 from discovery.raw_loop import FINAL_ASK, PROMPT as RESEARCH_PROMPT, _context, _parse_findings, to_findings
 from discovery.review import MAX_REJECT_ROUNDS, ReviewDecision, apply_decision, review_label
@@ -51,6 +52,10 @@ class EngagementState(TypedDict, total=False):
     feedback: str | None
     stopped_reason: str | None
     proposal: Proposal | None
+    bundle_dirs: list[str]
+    previous_known: list[KnownItem]
+    known_history: list[KnownItem]
+    changes: list[UnknownItem]
     known: list[KnownItem]
     proposed_known: list[KnownItem]
     unknown: list[UnknownItem]
@@ -247,11 +252,25 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
 
     g = StateGraph(EngagementState)
     def _extract(s):
-        proposed, kept = extract_known_with_proposed(bundle, llm, tracer)
-        return {"proposed_known": proposed, "known": kept}
+        previous = s.get("previous_known") or []
+        proposed, kept = extract_known_with_proposed(bundle, llm, tracer, previous=previous or None)
+        by_id = {k.id: k for k in previous}
+        history, changes = list(s.get("known_history") or []), []
+        for k in kept:
+            old = by_id.get(k.supersedes or "")
+            if old is None:
+                continue
+            history.append(old)
+            doc = k.citations[0].doc_id if k.citations else "a later document"
+            changes.append(UnknownItem(id=f"X{len(changes) + 1}", kind="contradiction",
+                                       text=f"changed in {doc}: \"{old.text}\" is now \"{k.text}\"; confirm",
+                                       citations=[*old.citations[:1], *k.citations[:1]]))
+        kept = [k for k in kept if k.id not in {h.id for h in history}]
+        return {"proposed_known": proposed, "known": kept, "known_history": history, "changes": changes}
 
     g.add_node("extract_known", counter.wrap(_extract))
-    g.add_node("find_gaps", counter.wrap(lambda s: {"unknown": find_gaps(bundle, s["known"], llm, tracer)}))
+    g.add_node("find_gaps", counter.wrap(lambda s: {"unknown": [*(s.get("changes") or []),
+                                                                 *find_gaps(bundle, s["known"], llm, tracer)]}))
     g.add_node("research", research)  # its inner nodes are counted
     g.add_node("generate_options", counter.wrap(lambda s: {"options": generate_options(
         bundle, s["known"], s["unknown"], s["findings"], llm, tracer, feedback=s.get("feedback"))}))
@@ -310,7 +329,8 @@ def run_engagement(bundle_dir: Path, settings: Settings, llm: Any = None, *, aut
     bundle = load_bundle(Path(bundle_dir))  # BundleError before any run folder is created
     check_bundle_size(bundle, settings.max_bundle_tokens)
     run_id = _new_run_id(settings.runs_dir, bundle.name)
-    first = {"bundle_dir": str(Path(bundle_dir).resolve()), "auto_approve": auto_approve,
+    first = {"bundle_dir": str(Path(bundle_dir).resolve()), "bundle_dirs": [str(Path(bundle_dir).resolve())],
+             "auto_approve": auto_approve,
              "notes": [f"input warning: {w}" for w in bundle.warnings]}
     return _drive(run_id, bundle, settings, llm, first, spent=(0.0, 0))
 
@@ -325,7 +345,7 @@ def _saved_values(settings: Settings, run_id: str) -> dict:
 
 def awaiting_review(values: dict) -> bool:
     """Options exist and nobody has decided on them yet (and the run did not stop on a cap)."""
-    return bool(values.get("options")) and values.get("review") is None and "report" not in values \
+    return bool(values.get("options")) and values.get("review") is None and not values.get("report") \
         and not values.get("stopped_reason")
 
 
@@ -335,19 +355,48 @@ def resume_engagement(run_id: str, settings: Settings, llm: Any = None, *, auto_
     """Carry on a saved run from its last finished stage: after a crash, a cap, or a review pause.
     `decision` is a ReviewDecision as a dict; it is checked against the saved options before anything runs."""
     values = _saved_values(settings, run_id)
+    bundle = _saved_bundle(values)
     if require_awaiting and not awaiting_review(values):
         raise NotAwaitingReview(run_id)
     if decision is not None:
         apply_decision(values.get("options", []), ReviewDecision(**decision))  # ValueError before any work
-    bundle = load_bundle(Path(values["bundle_dir"]))
     run_dir = Path(settings.runs_dir) / run_id
-    if "report" in values and (run_dir / "report.md").exists():
+    if values.get("report") and (run_dir / "report.md").exists():
         return _result(run_id, bundle, values, Tracer(run_dir, load_pricing()), steps=0, latency_ms=0,
                        already_finished=True)
     graph_input = Command(resume=decision) if decision is not None else None
     update = {"stopped_reason": None, **({"auto_approve": True} if auto_approve else {})}
     caps = {k: v for k, v in (("max_run_cost_usd", max_cost), ("max_run_model_calls", max_calls)) if v is not None}
     return _drive(run_id, bundle, settings.model_copy(update=caps), llm, graph_input, update=update,
+                  spent=(values.get("spent_usd", 0.0), values.get("model_calls", 0)))
+
+
+def _saved_bundle(values: dict) -> Bundle:
+    dirs = [Path(d) for d in (values.get("bundle_dirs") or [values["bundle_dir"]])]
+    return load_bundles(dirs, dirs[0].name)
+
+
+def add_meeting(run_id: str, folder: Path, settings: Settings, llm: Any = None, *,
+                auto_approve: bool = False) -> RunResult:
+    """Add a later meeting's documents (a folder with docs/) to a finished engagement and run it again:
+    restated facts gain citations, changed ones are superseded and flagged, then gaps, research, options,
+    review and the report run again on the whole bundle."""
+    values = _saved_values(settings, run_id)
+    if awaiting_review(values):
+        raise ValueError(f"run {run_id} is awaiting review; review it before adding documents")
+    dirs = [str(d) for d in (values.get("bundle_dirs") or [values["bundle_dir"]])]
+    load_bundles([Path(d) for d in dirs] + [Path(folder)], Path(dirs[0]).name)  # refuse duplicates before copying
+    dest = Path(settings.runs_dir) / run_id / "added" / str(len(dirs))
+    shutil.copytree(Path(folder) / "docs", dest / "docs")
+    if (Path(folder) / "manifest.yaml").exists():
+        shutil.copy(Path(folder) / "manifest.yaml", dest / "manifest.yaml")
+    dirs.append(str(dest.resolve()))
+    bundle = load_bundles([Path(d) for d in dirs], Path(dirs[0]).name)
+    graph_input = {"bundle_dirs": dirs, "previous_known": values.get("known", []), "report": None, "review": None,
+                   "proposal": None, "stopped_reason": None, "review_rounds": 0, "feedback": None,
+                   "recommended": None, "changes": [], "auto_approve": auto_approve,
+                   "notes": [f"documents added: {', '.join(sorted(load_bundle(dest).docs))}"]}
+    return _drive(run_id, bundle, settings, llm, graph_input,
                   spent=(values.get("spent_usd", 0.0), values.get("model_calls", 0)))
 
 
@@ -417,7 +466,7 @@ def _result(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: in
                   unknown=values.get("unknown", []), findings=values.get("findings", []),
                   options=values.get("options", []), notes=values.get("notes", []), review=values.get("review"),
                   review_note=values.get("review_note", ""), recommended=values.get("recommended"),
-                  proposal=values.get("proposal"))
+                  proposal=values.get("proposal"), known_history=values.get("known_history") or [])
     t = tracer.totals()
     return RunResult(run_id=run_id, brief=brief, trace_path=tracer.path, report_path=tracer.run_dir / "report.md",
                      total_tokens=t["tokens_in"] + t["tokens_out"], cost_usd=t["cost_usd"], latency_ms=latency_ms,

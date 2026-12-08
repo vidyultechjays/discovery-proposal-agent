@@ -176,6 +176,23 @@ class Bundle(BaseModel):
         return "\n".join(f"{n}: {doc.line(n)}" for n in range(lo, hi + 1))
 
 
+def load_bundles(dirs: list[Path], name: str) -> Bundle:
+    """Several bundle folders as one engagement (a later meeting's documents added to the first ones).
+    Document ids must stay unique, so a citation always points at one document."""
+    docs: dict[str, Document] = {}
+    warnings: list[str] = []
+    client = None
+    for d in dirs:
+        b = load_bundle(Path(d))
+        for doc_id, doc in b.docs.items():
+            if doc_id in docs:
+                raise BundleError(f"{doc_id}: a document with this id is already in this engagement; rename the file")
+            docs[doc_id] = doc
+        warnings += b.warnings
+        client = client or b.client
+    return Bundle(name=name, docs=docs, warnings=warnings, client=client)
+
+
 def load_bundle(path: Path) -> Bundle:
     path = Path(path)
     docs_dir = path / "docs"

@@ -25,7 +25,10 @@ def main(argv: list[str] | None = None) -> int:
     res.add_argument("run_id")
     res.add_argument("--max-cost", type=float, help="raise the run's cost cap (US$, whole run)")
     res.add_argument("--max-calls", type=int, help="raise the run's model-call cap (whole run)")
-    for p in (run, res):
+    add = sub.add_parser("add", help="add a later meeting's documents (a folder with docs/) to a finished run")
+    add.add_argument("run_id")
+    add.add_argument("folder", type=Path)
+    for p in (run, res, add):
         p.add_argument("--auto-approve", action="store_true",
                        help="approve the options without asking (for automated runs; the report says so)")
     rv = sub.add_parser("review", help="approve, drop or reject the options of a run that is awaiting review")
@@ -63,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "resume":
             result = P.resume_engagement(args.run_id, settings, auto_approve=auto, max_cost=args.max_cost,
                                          max_calls=args.max_calls)
+        elif args.command == "add":
+            result = P.add_meeting(args.run_id, args.folder, settings, auto_approve=auto)
         elif args.command == "review":
             decision = _flag_decision(args)
             result = P.resume_engagement(args.run_id, settings, require_awaiting=True,

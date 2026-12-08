@@ -20,6 +20,7 @@ class KnownItem(BaseModel):
     kind: Literal["fact", "goal", "constraint"]
     text: str
     citations: list[Citation]
+    supersedes: str | None = None  # the id of an earlier item this one replaces (a later meeting changed it)
 
 
 class UnknownItem(BaseModel):
@@ -80,6 +81,7 @@ class Brief(BaseModel):
     review_note: str = ""
     recommended: str | None = None
     proposal: Proposal | None = None
+    known_history: list[KnownItem] = []  # items a later document superseded
 
 
 class RunResult(BaseModel):

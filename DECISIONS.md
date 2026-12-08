@@ -214,3 +214,9 @@ Dated log of choices and why. Newest at the bottom.
 - **`stakeholder_context(role)`:** what a job role typically cares about, from one web search about the role. **The guardrail is in code, not the prompt:** the argument must contain a role word (head, director, CFO, manager, lead…), and it's refused if it contains a person's name found in the documents (manifest authors and capitalised two-word names). Findings are tagged `inferred` and shown under "Stakeholder context", marked as an inference.
 - **Switch-off:** `DISABLED_TOOLS=company_research,stakeholder_context` removes them from the tool list (used for the before/after check).
 - **Checked by:** 6 + 8 tests. Neither is used live yet; the before/after comparison is pending (below, when run).
+
+## 2026-12-08: Adding a later meeting's documents (Week 2 Tier 2, item 5)
+- **`python -m discovery add <run_id> <folder>`** adds a folder of new documents to a finished engagement and runs it again on the whole bundle, on the same saved thread. The folder is copied into `runs/<run_id>/added/<n>/` so the run keeps everything it was given. Document ids must stay unique (a duplicate is refused before anything is copied, exit 2).
+- **How changes are handled** (the project design's multi-meeting rule): extraction gets the previous Known list. A restated item keeps its id and gains the new citation. An item a later document changes comes back as a new item with `supersedes`. The old one moves to `known_history` (kept in brief.json), and Unknown gets a contradiction: "changed in <doc>: … is now …; confirm". Then gaps, research, options, review and the proposal run again.
+- **Not done:** a two-meeting eval case. The eval runner runs one bundle per case, so scoring "meeting 1, then add meeting 2" needs a runner change. Week 3.
+- **Checked by:** 4 tests (restated fact, superseded fact with history and the Unknown note, duplicate ids, merging bundles).
