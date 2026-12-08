@@ -213,7 +213,12 @@ Dated log of choices and why. Newest at the bottom.
 - **`company_research(company, focus)`:** three web searches (overview, this year's news, hiring in the area the documents are about), built on `web_search`, so it inherits the timeouts, retries, fault layer and untrusted wrapping. The client's name comes from a new optional top-level `client:` in `manifest.yaml`, or from the documents. Its findings are tagged `company_research` and shown in their own report section, "Company context", marked as public information, never mixed into Known or presented as something the client said.
 - **`stakeholder_context(role)`:** what a job role typically cares about, from one web search about the role. **The guardrail is in code, not the prompt:** the argument must contain a role word (head, director, CFO, manager, lead…), and it's refused if it contains a person's name found in the documents (manifest authors and capitalised two-word names). Findings are tagged `inferred` and shown under "Stakeholder context", marked as an inference.
 - **Switch-off:** `DISABLED_TOOLS=company_research,stakeholder_context` removes them from the tool list (used for the before/after check).
-- **Checked by:** 6 + 8 tests. Neither is used live yet; the before/after comparison is pending (below, when run).
+- **Checked by:** 6 + 8 tests, and a before/after on ex01-ex03 (one run each, tools off vs on, 2026-12-08):
+  - **Off:** 3/3 passed, gap recall 0.92, $0.20 per run.
+  - **On:** ex01 and ex03 passed with the same scores as off. ex02 failed on a subAPI error (malformed output twice in research), not on scoring.
+  - **Use:** the model called `company_research` and `stakeholder_context` once each in ex01 (2 "Company context" findings: Columbia's business and its ecommerce hiring), and not at all in ex03.
+  - **Options:** ex01's options had the same three shapes either way (merchandiser co-pilot, shopper agent, agent-ready storefront / agent-to-agent buying). The company findings barely fed into them. Cost was about $0.05 more per run when the tools were used.
+  - **Verdict:** no measurable gain yet on these cases. Their answer keys don't reward company context, so the eval can't see it. Keep the tools (they're switched off with `DISABLED_TOOLS`) and judge them in Week 3 with a usefulness rubric and three runs per case.
 
 ## 2026-12-08: Adding a later meeting's documents (Week 2 Tier 2, item 5)
 - **`python -m discovery add <run_id> <folder>`** adds a folder of new documents to a finished engagement and runs it again on the whole bundle, on the same saved thread. The folder is copied into `runs/<run_id>/added/<n>/` so the run keeps everything it was given. Document ids must stay unique (a duplicate is refused before anything is copied, exit 2).
