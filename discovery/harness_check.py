@@ -116,12 +116,22 @@ def _context_budget(work: Path) -> tuple[bool, str]:
     return ok, f"old tool results trimmed {sum(e['trimmed'] for e in trims)} times; the task stayed in every request"
 
 
+def _repeated_call(work: Path) -> tuple[bool, str]:
+    same = [tool_call("list_documents", {}, i) for i in range(1, 5)]
+    result, events, tr = run(work, script(*same), max_research_steps=8)
+    loops = sum(1 for e in events if e["kind"] == "loop")
+    ran = len(_tool_results(tr, "list_documents"))
+    ok = ran == 1 and loops == 3 and "stopped: repeated tool calls" in result.brief.notes
+    return ok, f"the same call was run once, refused {loops} times, then research stopped"
+
+
 SCENARIOS: list[Scenario] = [
     Scenario("dead tool", _dead_tool),
     Scenario("fetch timeout", _fetch_timeout),
     Scenario("malformed result", _malformed),
     Scenario("empty result", _empty),
     Scenario("context budget", _context_budget),
+    Scenario("repeated tool call", _repeated_call),
 ]
 
 

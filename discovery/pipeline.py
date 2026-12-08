@@ -12,6 +12,7 @@ Nodes call our own LLMClient and call_tool, so every model and tool call is trac
 priced, and tool arguments are validated (subAPI doesn't validate them)."""
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from typing import Any, TypedDict
@@ -46,6 +47,20 @@ class ResearchState(TypedDict, total=False):
     tool_results: list[str]
     raw: list | None
     notes: list[str]
+    seen: dict[str, int]  # "tool:args" -> the turn it first ran
+    repeats: int
+
+
+LOOP_MSG = "ERROR: {name}: you already ran this exact call on turn {turn}. Use that result, or try a different call."
+MAX_REPEATS = 3
+
+
+def _call_key(name: str, arguments: str) -> str:
+    """Same tool + same arguments, whatever the key order or spacing."""
+    try:
+        return name + ":" + json.dumps(json.loads(arguments or "{}"), sort_keys=True)
+    except json.JSONDecodeError:
+        return name + ":" + (arguments or "")
 
 
 class _Counter:
@@ -90,16 +105,28 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
 
     def run_tools(s: ResearchState) -> ResearchState:
         messages, results = list(s["messages"]), list(s["tool_results"])
+        seen, repeats = dict(s.get("seen") or {}), s.get("repeats", 0)
         for c in s["pending"]:
-            res = call_tool(tools, c["name"], c["arguments"], tracer, "research")
-            results.append(res)
+            key = _call_key(c["name"], c["arguments"])
+            if key in seen:  # the same tool with the same arguments: don't run it again
+                repeats += 1
+                res = LOOP_MSG.format(name=c["name"], turn=seen[key])
+                tracer.event("research", "loop", tool=c["name"], args=c["arguments"], first_turn=seen[key],
+                             repeats=repeats)
+            else:
+                seen[key] = s["steps"]
+                res = call_tool(tools, c["name"], c["arguments"], tracer, "research")
+                results.append(res)
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": res})
-        return {"messages": messages, "tool_results": results, "pending": []}
+        return {"messages": messages, "tool_results": results, "pending": [], "seen": seen, "repeats": repeats}
 
     def finalize(s: ResearchState) -> ResearchState:
         messages, notes = list(s["messages"]), list(s["notes"])
-        if s["steps"] >= max_steps and messages[-1]["role"] == "tool":
-            notes.append("stopped: max_steps")
+        if messages[-1]["role"] == "tool":
+            if s.get("repeats", 0) >= MAX_REPEATS:
+                notes.append("stopped: repeated tool calls")
+            elif s["steps"] >= max_steps:
+                notes.append("stopped: max_steps")
             messages.append({"role": "user", "content": FINAL_ASK})
         messages = fit(messages)
         r = llm.chat(messages, step="research_final", json_mode=True)
@@ -114,7 +141,7 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
         return END if s.get("raw") is not None else "finalize"
 
     def after_tools(s: ResearchState) -> str:
-        return "finalize" if s["steps"] >= max_steps else "agent"
+        return "finalize" if s["steps"] >= max_steps or s.get("repeats", 0) >= MAX_REPEATS else "agent"
 
     g = StateGraph(ResearchState)
     g.add_node("agent", counter.wrap(agent))

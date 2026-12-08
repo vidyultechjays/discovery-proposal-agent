@@ -74,7 +74,7 @@ def test_research_tool_result_is_fed_back_to_model(settings):
 
 def test_research_stops_at_max_steps_then_forces_json(settings):
     settings.max_research_steps = 2
-    llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}, 1), tool_call("list_documents", {}, 2),
+    llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}, 1), tool_call("read_document", {"doc_id": "01-notes"}, 2),
                    FINDINGS, OPTIONS])
     result = run_engagement(FIXTURE, settings, llm=llm)
     assert "stopped: max_steps" in result.brief.notes
@@ -109,3 +109,30 @@ def test_first_research_turn_requires_a_tool_call(settings):
     research = [c for c in llm.calls if c["step"] == "research"]
     assert research[0]["tool_choice"] == "required"
     assert research[1]["tool_choice"] is None
+
+
+# --- week 2: loop detection ------------------------------------------------------------
+
+def test_repeated_call_not_executed(settings, monkeypatch):
+    from discovery.pipeline import LOOP_MSG
+    searches = []
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: searches.append(query) or [
+        {"title": "A", "href": "https://x.example/a", "body": "b"}])
+    llm = FakeLLM([KNOWN, UNKNOWN, tool_call("web_search", {"query": "x"}, 1), tool_call("web_search", {"query": "x"}, 2),
+                   FINDINGS, OPTIONS])
+    result = run_engagement(FIXTURE, settings, llm=llm)
+    assert searches == ["x"]
+    second = [c for c in llm.calls if c["step"] == "research"][2]["messages"][-1]
+    assert second["role"] == "tool" and second["content"] == LOOP_MSG.format(name="web_search", turn=1)
+    events = [json.loads(line) for line in result.trace_path.read_text(encoding="utf-8").splitlines()]
+    assert any(e["kind"] == "loop" for e in events)
+
+
+def test_three_repeats_end_research(settings):
+    settings.max_research_steps = 8
+    same = [tool_call("list_documents", {}, i) for i in range(1, 5)]
+    llm = FakeLLM([KNOWN, UNKNOWN, *same, FINDINGS, OPTIONS])
+    result = run_engagement(FIXTURE, settings, llm=llm)
+    assert "stopped: repeated tool calls" in result.brief.notes
+    assert len([c for c in llm.calls if c["step"] == "research"]) == 4
+    assert len([c for c in llm.calls if c["step"] == "research_final"]) == 1
