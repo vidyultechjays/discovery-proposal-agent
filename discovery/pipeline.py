@@ -231,7 +231,7 @@ def build_engagement_graph(bundle: Bundle, llm, tools: dict[str, ToolSpec], trac
         brief = Brief(bundle=bundle.name, known=s["known"], unknown=s["unknown"], findings=s["findings"],
                       options=s["options"], notes=s["notes"], review=s.get("review"),
                       review_note=s.get("review_note", ""), recommended=s.get("recommended"))
-        text = render_report(brief)
+        text = render_report(brief, bundle)
         tracer.event("render_report", "stage", chars=len(text))
         return {"report": text}
 
@@ -384,7 +384,7 @@ def _finish_stopped(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, s
     brief = Brief(bundle=bundle.name, known=values.get("known", []), unknown=values.get("unknown", []),
                   findings=values.get("findings", []), options=values.get("options", []), notes=values["notes"],
                   review=values.get("review"))
-    return _finish(run_id, bundle, {**values, "report": render_report(brief)}, tracer, steps, latency_ms)
+    return _finish(run_id, bundle, {**values, "report": render_report(brief, bundle)}, tracer, steps, latency_ms)
 
 
 def _finish(run_id: str, bundle: Bundle, values: dict, tracer: Tracer, steps: int, latency_ms: int) -> RunResult:

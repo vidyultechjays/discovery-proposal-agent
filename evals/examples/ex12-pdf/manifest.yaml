@@ -1,0 +1,8 @@
+02-email.txt:
+  type: email
+  date: '2026-11-12'
+  author: Marcus Lee
+01-notes.pdf:
+  type: meeting_notes
+  date: '2026-11-04'
+  author: Ravi Kumar (Techjays)

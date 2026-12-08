@@ -39,7 +39,7 @@ def test_save_upload_writes_bundle_and_manifest(tmp_path):
 
 @pytest.mark.parametrize("files,msg", [
     ([], "at least one"),
-    ([{"name": "a.pdf", "content": "x"}], ".docx files are supported"),
+    ([{"name": "a.xlsx", "content": "x"}], ".pptx files are supported"),
     ([{"name": "../evil.md", "content": "x"}], "file name"),
     ([{"name": "a.md", "content": "   "}], "empty"),
     ([{"name": "a.md", "content": "x" * (S.MAX_FILE_CHARS + 1)}], "too large"),
@@ -152,8 +152,8 @@ def test_upload_rejects_foreign_host_header(app):
 
 def test_bad_upload_returns_400_with_reason(app):
     base, _, _ = app
-    code, body = req(base + "/api/upload", {"files": [{"name": "a.pdf", "content": "x"}]}, method="POST")
-    assert code == 400 and ".docx files are supported" in json.loads(body)["error"]
+    code, body = req(base + "/api/upload", {"files": [{"name": "a.xlsx", "content": "x"}]}, method="POST")
+    assert code == 400 and ".pptx files are supported" in json.loads(body)["error"]
 
 
 def test_only_one_run_at_a_time(tmp_path):
@@ -272,3 +272,23 @@ def test_early_rejections_never_reset_the_connection(app):
         except (ConnectionError, urllib.error.URLError):
             resets += 1
     assert resets == 0
+
+
+def _b64(data: bytes) -> str:
+    import base64
+    return base64.b64encode(data).decode()
+
+
+def test_upload_pdf_and_pptx_readable(tmp_path):
+    from tests.test_documents import make_pdf, make_pptx
+    from discovery.documents import load_bundle
+    files = [{"name": "deck.pptx", "content_b64": _b64(make_pptx([("Vision", ["AI merchant"], "")])), "type": "deck"},
+             {"name": "rfp.pdf", "content_b64": _b64(make_pdf([["Scope: pilot"]])), "type": "requirements"}]
+    b = load_bundle(S.save_upload(files, tmp_path / "up", name="upload-p"))
+    assert "AI merchant" in b.docs["deck"].lines and "Scope: pilot" in b.docs["rfp"].lines
+
+
+def test_upload_scanned_pdf_refused(tmp_path):
+    from tests.test_documents import make_image_only_pdf
+    with pytest.raises(S.UploadError, match="no text layer"):
+        S.save_upload([{"name": "scan.pdf", "content_b64": _b64(make_image_only_pdf())}], tmp_path / "up", name="u")

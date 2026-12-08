@@ -152,3 +152,106 @@ def test_docx_reads_text_inside_content_controls(tmp_path):
     body = p("Intro") + f"<w:sdt><w:sdtContent>{p('Inside a control')}</w:sdtContent></w:sdt>" + p("End")
     b = load_bundle(_bundle(tmp_path, {"c.docx": make_docx(body)}))
     assert b.docs["c"].lines == ["Intro", "Inside a control", "End"]
+
+
+# --- PDF and PowerPoint (.pptx) --------------------------------------------------------
+
+def make_pdf(pages: list[list[str]]) -> bytes:
+    from fpdf import FPDF
+    pdf = FPDF()
+    pdf.set_font("helvetica", size=12)
+    for lines in pages:
+        pdf.add_page()
+        for line in lines:
+            pdf.cell(0, 10, line, new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())
+
+
+def make_image_only_pdf() -> bytes:
+    from fpdf import FPDF
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.rect(10, 10, 50, 50, style="F")  # a drawing, no text layer
+    return bytes(pdf.output())
+
+
+def make_pptx(slides: list[tuple[str, list[str], str]]) -> bytes:
+    import io
+
+    from pptx import Presentation
+    prs = Presentation()
+    for title, bullets, notes in slides:
+        s = prs.slides.add_slide(prs.slide_layouts[1])
+        s.shapes.title.text = title
+        body = s.placeholders[1].text_frame
+        body.text = bullets[0]
+        for b in bullets[1:]:
+            body.add_paragraph().text = b
+        if notes:
+            s.notes_slide.notes_text_frame.text = notes
+    buf = io.BytesIO()
+    prs.save(buf)
+    return buf.getvalue()
+
+
+def test_pdf_pages_become_marked_lines(tmp_path):
+    data = make_pdf([["Discovery notes", "Budget is 50k"], ["Launch in March"]])
+    b = load_bundle(_bundle(tmp_path, {"04-deck.pdf": data}))
+    lines = b.docs["04-deck"].lines
+    assert lines[0] == "--- page 1 ---" and "--- page 2 ---" in lines
+    assert lines.index("--- page 2 ---") > lines.index("Budget is 50k")
+    assert "Launch in March" in lines
+
+
+def test_image_only_pdf_skipped_with_warning(tmp_path):
+    b = load_bundle(_bundle(tmp_path, {"a.md": b"hi\n", "scan.pdf": make_image_only_pdf()}))
+    assert "scan" not in b.docs
+    assert any("scan.pdf: no text layer (scanned PDF?), skipped" == w for w in b.warnings)
+
+
+def test_corrupt_pdf_skipped_with_warning(tmp_path):
+    b = load_bundle(_bundle(tmp_path, {"a.md": b"hi\n", "bad.pdf": b"%PDF-1.4 garbage"}))
+    assert "bad" not in b.docs and any(w.startswith("bad.pdf:") for w in b.warnings)
+
+
+def test_pptx_slides_titles_bullets_notes(tmp_path):
+    data = make_pptx([("Vision", ["AI merchant", "Pilot in Q2"], "Speaker said budget is open"),
+                      ("Timeline", ["Kickoff January"], "")])
+    b = load_bundle(_bundle(tmp_path, {"05-pitch.pptx": data}))
+    lines = b.docs["05-pitch"].lines
+    assert lines[0] == "--- slide 1: Vision ---"
+    assert "AI merchant" in lines and "Pilot in Q2" in lines
+    assert "notes: Speaker said budget is open" in lines
+    assert "--- slide 2: Timeline ---" in lines and "Kickoff January" in lines
+    assert "Vision" not in lines[1:]  # the title is in the marker, not repeated
+
+
+def test_locator_finds_page_and_slide(tmp_path):
+    b = load_bundle(_bundle(tmp_path, {
+        "d.pdf": make_pdf([["one"], ["two"]]), "s.pptx": make_pptx([("T", ["x"], ""), ("U", ["y"], "")]),
+        "n.md": b"plain\n"}))
+    pdf = b.docs["d"].lines
+    assert b.locator("d", pdf.index("two") + 1) == "p.2"
+    assert b.locator("d", pdf.index("one") + 1) == "p.1"
+    assert b.locator("s", b.docs["s"].lines.index("y") + 1) == "slide 2"
+    assert b.locator("n", 1) is None
+
+
+def test_citation_to_pdf_line_validates(tmp_path):
+    from discovery.citations import validate_citation
+    from discovery.schemas import Citation
+    b = load_bundle(_bundle(tmp_path, {"d.pdf": make_pdf([["Budget is 50k for the pilot"]])}))
+    n = b.docs["d"].lines.index("Budget is 50k for the pilot") + 1
+    assert validate_citation(b, Citation(doc_id="d", line=n, quote="Budget is 50k"))[0]
+
+
+def test_report_shows_page_next_to_citation(tmp_path):
+    from discovery.schemas import Brief, Citation, KnownItem
+    from discovery.stages import render_report
+    b = load_bundle(_bundle(tmp_path, {"d.pdf": make_pdf([["intro"], ["Budget is 50k"]]), "n.md": b"plain\n"}))
+    n = b.docs["d"].lines.index("Budget is 50k") + 1
+    brief = Brief(bundle="x", known=[
+        KnownItem(id="K1", kind="fact", text="Budget 50k", citations=[Citation(doc_id="d", line=n, quote="Budget")]),
+        KnownItem(id="K2", kind="fact", text="plain", citations=[Citation(doc_id="n", line=1, quote="plain")])])
+    text = render_report(brief, b)
+    assert f"[d:{n}, p.2]" in text and "[n:1]" in text

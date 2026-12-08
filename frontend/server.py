@@ -19,13 +19,15 @@ from typing import Callable
 import yaml
 
 from discovery.documents import SUPPORTED as SUPPORTED_SUFFIXES
-from discovery.documents import TEXT_SUFFIXES, BundleError, DocType, DocxError, docx_lines, load_bundle
+from discovery.documents import (BINARY_READERS, TEXT_SUFFIXES, BundleError, DocFormatError, DocType,
+                                 load_bundle)
 
 HERE = Path(__file__).parent
 REPO = HERE.parent
 MAX_FILES = 10
 MAX_FILE_CHARS = 200_000
 MAX_DOCX_BYTES = 5_000_000
+MAX_BINARY_BYTES = {".docx": MAX_DOCX_BYTES, ".pdf": 10_000_000, ".pptx": 20_000_000}
 MAX_BODY_BYTES = 30_000_000
 DOC_TYPES = set(DocType.__args__)
 _UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9 ._()-]")
@@ -70,7 +72,7 @@ def save_upload(files: list[dict], uploads_dir: Path, name: str) -> Path:
         fname = safe_filename(f.get("name", ""))
         suffix = Path(fname).suffix.lower()
         if suffix not in SUPPORTED_SUFFIXES:
-            raise UploadError(f"{fname}: only .md, .txt or .docx files are supported")
+            raise UploadError(f"{fname}: only .md, .txt, .docx, .pdf or .pptx files are supported")
         payloads[fname] = _payload(fname, suffix, f)
         if fname.lower() in seen_names:
             raise UploadError(f"{fname}: uploaded twice (or two names that clean up to the same file name)")
@@ -99,7 +101,7 @@ def save_upload(files: list[dict], uploads_dir: Path, name: str) -> Path:
 
 
 def _payload(fname: str, suffix: str, f: dict) -> bytes:
-    """The file's bytes: text files arrive as `content`, Word files as base64 `content_b64`."""
+    """The file's bytes: text files arrive as `content`; Word, PDF and PowerPoint as base64 `content_b64`."""
     if suffix in TEXT_SUFFIXES:
         if "content_b64" in f:
             raise UploadError(f"{fname}: send text files as text, not base64")
@@ -111,16 +113,17 @@ def _payload(fname: str, suffix: str, f: dict) -> bytes:
         return content.encode("utf-8")
     b64 = f.get("content_b64")
     if not isinstance(b64, str):
-        raise UploadError(f"{fname}: Word files must be sent as base64 (content_b64)")
+        raise UploadError(f"{fname}: Word, PDF and PowerPoint files must be sent as base64 (content_b64)")
     try:
         data = base64.b64decode(b64, validate=True)
     except (binascii.Error, ValueError):
         raise UploadError(f"{fname}: content_b64 is not valid base64")
-    if len(data) > MAX_DOCX_BYTES:
-        raise UploadError(f"{fname}: too large (max {MAX_DOCX_BYTES // 1_000_000} MB)")
+    limit = MAX_DOCX_BYTES if suffix == ".docx" else MAX_BINARY_BYTES[suffix]
+    if len(data) > limit:
+        raise UploadError(f"{fname}: too large (max {limit // 1_000_000} MB)")
     try:
-        lines = docx_lines(data)
-    except DocxError as e:
+        lines = BINARY_READERS[suffix](data)
+    except DocFormatError as e:
         raise UploadError(f"{fname}: {e}")
     if not any(line.strip() for line in lines):
         raise UploadError(f"{fname}: file is empty")

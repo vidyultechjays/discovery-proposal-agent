@@ -106,9 +106,9 @@ td.args{max-width:420px;word-break:break-word}
 <template id="tplUpload">
   <div class="card">
     <h2>New run</h2>
-    <p class="muted" style="margin-top:0">Upload the client's supporting documents (.md, .txt or Word .docx, up to 10). Use synthetic or public material only, never real client data. The agent reads them, finds what's unknown, researches the web, and writes a cited brief. A run takes 1–3 minutes.</p>
+    <p class="muted" style="margin-top:0">Upload the client's supporting documents (.md, .txt, Word .docx, PDF or PowerPoint .pptx, up to 10). Use synthetic or public material only, never real client data. The agent reads them, finds what's unknown, researches the web, and writes a cited brief. A run takes 1–3 minutes.</p>
     <div class="drop" id="drop">Drop files here, or <button id="pick">choose files</button>
-      <input type="file" id="fileInput" multiple accept=".md,.txt,.docx" class="hidden"></div>
+      <input type="file" id="fileInput" multiple accept=".md,.txt,.docx,.pdf,.pptx" class="hidden"></div>
     <table class="files hidden" id="fileTable">
       <thead><tr><th>File</th><th>Type</th><th>Date</th><th>Author / role</th><th></th></tr></thead>
       <tbody></tbody>
@@ -192,7 +192,7 @@ function guessType(name) {
 async function addFiles(list) {
   for (const f of list) {
     if (pending.some(p => p.name === f.name)) continue;
-    const isDocx = /\.docx$/i.test(f.name);
+    const isDocx = /\.(docx|pdf|pptx)$/i.test(f.name);
     const item = {name: f.name, type: guessType(f.name), date: "", author: "", size: f.size};
     if (isDocx) item.content_b64 = await toBase64(f); else item.content = await f.text();
     pending.push(item);

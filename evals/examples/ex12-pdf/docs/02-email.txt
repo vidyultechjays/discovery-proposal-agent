@@ -1,0 +1,17 @@
+From: Marcus Lee
+To: Ravi Kumar
+Date: 2026-11-12
+Subject: Follow-up on the ordering assistant
+
+Hi Ravi,
+
+Thanks for the call last week. One change after talking to our leadership:
+we also want consumers to be able to use the assistant, not only business accounts.
+Consumers would see list prices and check out with a card.
+
+Also, the PIM team confirmed read-only API access is possible for a pilot.
+
+Can you send a short proposal before our planning meeting on December 15?
+
+Thanks,
+Marcus

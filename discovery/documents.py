@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
@@ -12,7 +13,9 @@ from pydantic import BaseModel
 
 DocType = Literal["meeting_notes", "transcript", "email", "deck", "requirements", "internal_notes", "other"]
 TEXT_SUFFIXES = {".md", ".txt"}
-SUPPORTED = TEXT_SUFFIXES | {".docx"}
+BINARY_SUFFIXES = {".docx", ".pdf", ".pptx"}
+SUPPORTED = TEXT_SUFFIXES | BINARY_SUFFIXES
+_MARKER = re.compile(r"^--- (page (\d+)|slide (\d+)(?::.*)?) ---$")
 MAX_DOCX_XML_BYTES = 20_000_000  # uncompressed word/document.xml; guards against zip bombs
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
@@ -21,8 +24,60 @@ class BundleError(Exception):
     pass
 
 
-class DocxError(ValueError):
+class DocFormatError(ValueError):
+    """A binary document that can't be read (corrupt, unsafe, or no text)."""
+
+
+class DocxError(DocFormatError):
     pass
+
+
+def pdf_lines(raw: bytes) -> list[str]:
+    """Text of a PDF, with a `--- page N ---` marker line before each page's lines. Text-only PDFs:
+    a scanned (image-only) PDF has no text layer and is refused rather than read as empty."""
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        pages = [(page.extract_text() or "") for page in reader.pages]
+    except (PdfReadError, ValueError, KeyError, TypeError) as e:
+        raise DocFormatError(f"not a readable PDF ({type(e).__name__})") from e
+    if not any(p.strip() for p in pages):
+        raise DocFormatError("no text layer (scanned PDF?)")
+    lines: list[str] = []
+    for n, text in enumerate(pages, 1):
+        lines.append(f"--- page {n} ---")
+        lines += [ln.rstrip() for ln in text.splitlines() if ln.strip()]
+    return lines
+
+
+def pptx_lines(raw: bytes) -> list[str]:
+    """Text of a PowerPoint deck: `--- slide N: <title> ---`, then the text of each shape (one line per
+    paragraph, tables as `cell | cell`), then the speaker notes as `notes: ...` lines."""
+    from pptx import Presentation
+    try:
+        prs = Presentation(io.BytesIO(raw))
+    except Exception as e:  # python-pptx raises several types for a broken zip/XML
+        raise DocFormatError(f"not a readable PowerPoint file ({type(e).__name__})") from e
+    lines: list[str] = []
+    for n, slide in enumerate(prs.slides, 1):
+        title_shape = slide.shapes.title
+        title = title_shape.text_frame.text.strip() if title_shape is not None and title_shape.has_text_frame else ""
+        lines.append(f"--- slide {n}: {title} ---" if title else f"--- slide {n} ---")
+        for shape in slide.shapes:
+            if title_shape is not None and shape.shape_id == title_shape.shape_id:
+                continue
+            if shape.has_text_frame:
+                lines += [p.text.strip() for p in shape.text_frame.paragraphs if p.text.strip()]
+            elif getattr(shape, "has_table", False) and shape.has_table:
+                lines += [" | ".join(c.text.strip() for c in row.cells) for row in shape.table.rows]
+        if slide.has_notes_slide:
+            notes = slide.notes_slide.notes_text_frame.text if slide.notes_slide.notes_text_frame else ""
+            lines += [f"notes: {ln.strip()}" for ln in notes.splitlines() if ln.strip()]
+    return lines
+
+
+BINARY_READERS = {".docx": lambda raw: docx_lines(raw), ".pdf": pdf_lines, ".pptx": pptx_lines}
 
 
 def docx_lines(raw: bytes) -> list[str]:
@@ -103,6 +158,17 @@ class Bundle(BaseModel):
     docs: dict[str, Document]
     warnings: list[str] = []
 
+    def locator(self, doc_id: str, line: int) -> str | None:
+        """The page or slide a line is on ("p.3", "slide 5"), from the nearest marker above it."""
+        doc = self.docs.get(doc_id)
+        if doc is None:
+            return None
+        for text in reversed(doc.lines[:max(line, 0)]):
+            m = _MARKER.match(text)
+            if m:
+                return f"p.{m.group(2)}" if m.group(2) else f"slide {m.group(3)}"
+        return None
+
     def read_lines(self, doc_id: str, start: int, end: int) -> str:
         doc = self.docs[doc_id]  # KeyError for unknown doc
         lo, hi = max(start, 1), min(end, len(doc.lines))
@@ -123,10 +189,10 @@ def load_bundle(path: Path) -> Bundle:
             warnings.append(f"{f.name}: unsupported format, skipped")
             continue
         raw = f.read_bytes()
-        if f.suffix.lower() == ".docx":
+        if f.suffix.lower() in BINARY_READERS:
             try:
-                lines = docx_lines(raw)
-            except DocxError as e:
+                lines = BINARY_READERS[f.suffix.lower()](raw)
+            except DocFormatError as e:
                 warnings.append(f"{f.name}: {e}, skipped")
                 continue
         else:

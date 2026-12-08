@@ -1,0 +1,61 @@
+company: W.W. Grainger
+scenario: 'Notes say B2B only; a later client email adds consumers. (rendered: 01-notes.md as PDF)'
+source: rendered
+facts:
+- id: F1
+  text: The client wants an AI ordering assistant on the website.
+  doc_id: 01-notes
+  line: 5
+  quote: AI ordering assistant on the website
+- id: F2
+  text: It should find the right part from a description or a photo.
+  doc_id: 01-notes
+  line: 7
+  quote: find the right part from a description or a photo
+- id: F3
+  text: Business accounts have negotiated pricing the assistant must respect.
+  doc_id: 01-notes
+  line: 8
+  quote: negotiated pricing, which the assistant must respect
+- id: F4
+  text: Orders above a customer-set limit need purchasing-manager approval.
+  doc_id: 01-notes
+  line: 9
+  quote: need approval from the customer's purchasing manager
+- id: F5
+  text: The client now also wants consumers to use the assistant.
+  doc_id: 02-email
+  line: 9
+  quote: we also want consumers to be able to use the assistant
+- id: F6
+  text: Read-only PIM API access is possible for a pilot.
+  doc_id: 02-email
+  line: 12
+  quote: read-only API access is possible for a pilot
+- id: F7
+  text: They want a short proposal before a December 15 planning meeting.
+  doc_id: 02-email
+  line: 14
+  quote: before our planning meeting on December 15
+gaps:
+- id: G1
+  text: How the consumer and business experiences differ (pricing, checkout, approvals), and whether the pilot includes consumers.
+- id: G2
+  text: 'Photo search requirements: image coverage and quality in the catalog.'
+- id: G3
+  text: Pilot size, usage volumes and success metrics.
+- id: G4
+  text: How purchase approval limits are stored and enforced today.
+contradictions:
+- id: C1
+  text: The notes say the scope is B2B only, but the later client email says consumers should use the assistant too.
+  doc_ids:
+  - 01-notes
+  - 02-email
+doc_requests:
+- id: R1
+  text: PIM API documentation or product data schema.
+- id: R2
+  text: Description of the current purchase approval workflow.
+expect:
+  min_options: 2

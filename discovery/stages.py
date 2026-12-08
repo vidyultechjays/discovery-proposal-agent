@@ -124,9 +124,13 @@ def generate_options(bundle: Bundle, known: list[KnownItem], unknown: list[Unkno
     return opts
 
 
-def render_report(brief: Brief) -> str:
+def render_report(brief: Brief, bundle: Bundle | None = None) -> str:
+    def cite(c) -> str:
+        where = bundle.locator(c.doc_id, c.line) if bundle else None  # page or slide, for PDF / PPTX
+        return f"[{c.doc_id}:{c.line}, {where}]" if where else f"[{c.doc_id}:{c.line}]"
+
     def cites(cs):
-        return " ".join(f"[{c.doc_id}:{c.line}]" for c in cs)
+        return " ".join(cite(c) for c in cs)
 
     lines = [f"# Discovery brief: {brief.bundle}", ""]
     if brief.review:

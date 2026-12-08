@@ -1,0 +1,79 @@
+company: Sysco
+scenario: 'Call transcript plus a requirements document for automating supplier onboarding. (rendered: 02-requirements.md
+  as PPTX)'
+source: rendered
+facts:
+- id: F1
+  text: Suppliers currently email a PDF packet.
+  doc_id: 01-transcript
+  line: 6
+  quote: fills in a PDF packet and emails it
+- id: F2
+  text: Staff retype the packet into the ERP vendor master.
+  doc_id: 01-transcript
+  line: 7
+  quote: retypes the packet into the vendor master
+- id: F3
+  text: Onboarding takes about three weeks today.
+  doc_id: 01-transcript
+  line: 8
+  quote: about three weeks from first contact
+- id: F4
+  text: Missing insurance certificates and food safety audits cause delays.
+  doc_id: 01-transcript
+  line: 10
+  quote: insurance certificates and food safety audits
+- id: F5
+  text: 'Target: onboarding in five business days.'
+  doc_id: 01-transcript
+  line: 14
+  quote: onboarding down to five business days
+- id: F6
+  text: Bank details must be verified by treasury, never automatically.
+  doc_id: 01-transcript
+  line: 16
+  quote: Bank details must be verified by our treasury team
+- id: F7
+  text: Suppliers submit data through a self-service portal.
+  doc_id: 02-requirements
+  line: 5
+  quote: through a self-service portal
+- id: F8
+  text: The system extracts fields from uploaded documents.
+  doc_id: 02-requirements
+  line: 6
+  quote: extracts fields from uploaded documents
+- id: F9
+  text: The system flags missing or expired documents and notifies the supplier.
+  doc_id: 02-requirements
+  line: 7
+  quote: missing or expired documents and notifies the supplier
+- id: F10
+  text: Staff review extracted data before it is written to the vendor master.
+  doc_id: 02-requirements
+  line: 8
+  quote: review extracted data before it is written
+- id: F11
+  text: A dashboard shows onboarding status per supplier.
+  doc_id: 02-requirements
+  line: 9
+  quote: dashboard shows the status of every supplier
+gaps:
+- id: G1
+  text: 'Volumes: how many suppliers are onboarded per month and peak load.'
+- id: G2
+  text: Which ERP holds the vendor master and how integration would work.
+- id: G3
+  text: Compliance and security requirements for supplier data (tax IDs, bank data, retention).
+- id: G4
+  text: Who hosts the portal and whether an existing supplier portal or identity system must be reused.
+contradictions: []
+doc_requests:
+- id: R1
+  text: Current vendor master data schema or field list.
+- id: R2
+  text: A sample onboarding packet.
+- id: R3
+  text: ERP integration documentation.
+expect:
+  min_options: 2
