@@ -26,7 +26,8 @@ def call(env, name, args):
 def test_openai_tool_defs_shape(env):
     defs = T.openai_tool_defs(env[0])
     names = {d["function"]["name"] for d in defs}
-    assert names == {"web_search", "fetch_page", "list_documents", "read_document", "company_research"}
+    assert names == {"web_search", "fetch_page", "list_documents", "read_document", "company_research",
+                     "stakeholder_context"}
     assert all(d["type"] == "function" and "parameters" in d["function"] for d in defs)
 
 

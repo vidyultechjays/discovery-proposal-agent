@@ -76,5 +76,6 @@ def to_findings(raw: list) -> list[Finding]:
     """Keep only findings with an http(s) source URL, numbered L1, L2, ..."""
     sourced = (f for f in raw if isinstance(f, dict) and str(f.get("url", "")).startswith("http"))
     return [Finding(id=f"L{i}", text=str(f.get("text", "")).strip(), url=str(f.get("url", "")).strip(),
-                    provenance="company_research" if f.get("provenance") == "company_research" else "landscape")
+                    provenance=f.get("provenance") if f.get("provenance") in ("company_research", "inferred")
+                    else "landscape")
             for i, f in enumerate(sourced, 1)]

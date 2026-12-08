@@ -208,3 +208,9 @@ Dated log of choices and why. Newest at the bottom.
 - **Who recommends:** at review the reviewer can mark one option as recommended (`review --recommend O1`). If they do, that choice wins even if the model picked another (the override is written to the trace as a `guard` event). If they don't, the model recommends one.
 - **Not written** when the options are rejected or a cap stopped the run. A rejected or stopped run keeps its review status in the report.
 - **Checked by:** 9 tests. Not shown in the web UI yet.
+
+## 2026-12-08: Company research and stakeholder context (Week 2 Tier 2, items 3 and 4)
+- **`company_research(company, focus)`:** three web searches (overview, this year's news, hiring in the area the documents are about), built on `web_search`, so it inherits the timeouts, retries, fault layer and untrusted wrapping. The client's name comes from a new optional top-level `client:` in `manifest.yaml`, or from the documents. Its findings are tagged `company_research` and shown in their own report section, "Company context", marked as public information, never mixed into Known or presented as something the client said.
+- **`stakeholder_context(role)`:** what a job role typically cares about, from one web search about the role. **The guardrail is in code, not the prompt:** the argument must contain a role word (head, director, CFO, manager, lead…), and it's refused if it contains a person's name found in the documents (manifest authors and capitalised two-word names). Findings are tagged `inferred` and shown under "Stakeholder context", marked as an inference.
+- **Switch-off:** `DISABLED_TOOLS=company_research,stakeholder_context` removes them from the tool list (used for the before/after check).
+- **Checked by:** 6 + 8 tests. Neither is used live yet; the before/after comparison is pending (below, when run).

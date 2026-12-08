@@ -126,6 +126,31 @@ def _fetch_text(url: str) -> str:
         return trafilatura.extract(_download(url, client)) or ""
 
 
+ROLE_WORDS = {"head", "director", "vp", "vice", "president", "manager", "officer", "chief", "cto", "cfo", "coo",
+              "ceo", "cio", "ciso", "cmo", "cpo", "lead", "engineer", "analyst", "architect", "owner", "controller",
+              "buyer", "merchandiser", "planner", "specialist", "administrator", "founder", "partner"}
+_ROLE_REFUSAL = "give a job role, not a person's name (no research on individuals)"
+_NAME = re.compile(r"\b([A-Z][a-z]+ [A-Z][a-z]+)\b")
+
+
+def known_names(bundle: Bundle) -> set[str]:
+    """Lower-cased people's names the documents mention: manifest authors, and capitalised two-word names."""
+    names = {d.author.lower() for d in bundle.docs.values() if d.author}
+    for d in bundle.docs.values():
+        names |= {m.lower() for line in d.lines for m in _NAME.findall(line)}
+    return names
+
+
+def check_role(role: str, names: set[str]) -> None:
+    """A guardrail in code: the argument must be a job role, and must not name anyone from the documents."""
+    words = {w.strip(".,()-/").lower() for w in role.split()}
+    if not words & ROLE_WORDS:
+        raise ToolError(_ROLE_REFUSAL)
+    text = role.lower()
+    if any(n and n in text for n in names):
+        raise ToolError(_ROLE_REFUSAL)
+
+
 def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None) -> dict[str, ToolSpec]:
     def retried(fn, tool: str):
         def on_retry(n: int, e: Exception, delay: float) -> None:
@@ -191,6 +216,14 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
             parts.append(web_search(q, 4))
         return "\n".join(parts)
 
+    people = known_names(bundle)
+
+    def stakeholder_context(role: str) -> str:
+        """What a role typically cares about, from public material about the role. Never about a person."""
+        check_role(role, people)
+        return (f"What a {role} typically cares about (public material about the role; an inference, "
+                f"not something the client said):\n" + web_search(f"what a {role} cares about priorities", 4))
+
     specs = [
         ToolSpec("web_search", "Search the public web. Returns titles, URLs and snippets.",
                  {"type": "object", "properties": {"query": {"type": "string"}, "max_results": {"type": "integer"}},
@@ -210,6 +243,11 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
                  {"type": "object", "properties": {"company": {"type": "string"}, "focus": {"type": "string"}},
                   "required": ["company"]}, company_research),
     ]
+    specs.append(ToolSpec(
+        "stakeholder_context",
+        "What a job ROLE in the documents typically cares about (e.g. 'Head of Procurement', 'CFO'), to shape "
+        "options. Roles only: a person's name is refused. Report findings with provenance 'inferred'.",
+        {"type": "object", "properties": {"role": {"type": "string"}}, "required": ["role"]}, stakeholder_context))
     disabled = {n.strip() for n in settings.disabled_tools.split(",") if n.strip()}
     return {s.name: s for s in specs if s.name not in disabled}
 
