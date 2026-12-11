@@ -147,6 +147,11 @@ button.row:hover .go{transform:translateX(3px);color:var(--ink)}
 /* new run */
 .newgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .newside{display:flex;flex-direction:column;gap:14px}
+.startbar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 -24px -22px;padding:14px 24px;
+  border-top:1px solid var(--line);border-radius:0 0 20px 20px;background:color-mix(in srgb,var(--card-solid) 92%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.startbar .grow{flex:1}
+.files:empty,#uploadMsg:empty{display:none}
 .how{display:flex;flex-direction:column;gap:12px;margin:4px 0 2px;padding:0;list-style:none;counter-reset:how}
 .how li{display:flex;gap:12px;font-size:14px;font-weight:500;line-height:1.45;color:var(--muted)}
 .how li::before{counter-increment:how;content:counter(how);flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--well);font-size:12px;font-weight:700;color:var(--ink)}
@@ -575,7 +580,9 @@ function renderNew() {
       el("div", {}, el("label", {class:"label", for:"client"}, "Client company (optional)"),
         el("input", {class:"input", id:"client", maxlength:"120", placeholder:"e.g. Northwind Outdoor", value:S.client, oninput: e => { S.client = e.target.value; }}),
         el("div", {class:"muted", style:"font-size:12.5px;margin-top:6px;font-weight:500"}, "Lets the agent research public information about the company. Shown as the run's name.")),
-      drop, el("div", {class:"files", id:"files"}), el("div", {id:"uploadMsg"})),
+      drop, el("div", {class:"files", id:"files"}), el("div", {id:"uploadMsg"}),
+      el("div", {class:"startbar"}, el("span", {class:"grow muted", id:"fileSummary", style:"font-size:13.5px;font-weight:500"}),
+        el("button", {class:"btn", id:"startBtn", onclick: startRun}, ic("play"), "Start run"))),
     el("aside", {class:"newside"},
       el("div", {class:"card pad"}, el("div", {class:"label"}, "What happens next"),
         el("ol", {class:"how"},
@@ -584,9 +591,7 @@ function renderNew() {
           el("li", {}, el("div", {}, el("b", {}, "Research. "), "Public web, the client company and what the stakeholders' roles usually care about.")),
           el("li", {}, el("div", {}, el("b", {}, "You review. "), "The run pauses on the options; you approve, drop or reject them before the proposal is written."))),
         el("div", {class:"muted", style:"font-size:12.5px;font-weight:500;margin-top:12px"}, "Usually 1–3 minutes and a few US cents.")),
-      note("warn", "shield", el("div", {}, el("b", {}, "Synthetic, public or internal material only. "), "Never upload real client data.")),
-      el("div", {class:"card pad"}, el("div", {class:"actions"}, el("span", {class:"grow muted", id:"fileSummary", style:"font-size:13.5px;font-weight:500"}),
-        el("button", {class:"btn", id:"startBtn", onclick: startRun}, ic("play"), "Start run")))))));
+      note("warn", "shield", el("div", {}, el("b", {}, "Synthetic, public or internal material only. "), "Never upload real client data."))))));
   drawFiles();
 }
 function guessType(name) {

@@ -275,7 +275,7 @@ Dated log of choices and why. Newest at the bottom.
   - Known and Unknown sit side by side; a section alone on its row splits its items into two columns; options sit in a grid; the proposal reads in two columns; documents sit side by side.
   - The review page puts the options and a sticky evidence panel side by side from 1400px; clicking an id scrolls the panel to it. Narrower, the evidence stays above the options.
   - Each Known or Unknown item is one line shorter: its kind, id and citations share the first line.
-  - New run: the form on the left, a sticky panel on the right with what happens next, the data rule and the Start button.
+  - New run: the form on the left with the Start button in a bar at the bottom of the same card, which stays in view while a long file list scrolls; a panel on the right says what happens next and repeats the data rule.
 - **Light theme only:** the dark variant is removed and the page declares `color-scheme: light`, so it stays light whatever the system setting.
 - **Measured:** a finished run's brief went from one 860px column to two; at 1366px the Known list went from 2,474px to 1,606px tall (35% shorter), and no page scrolls sideways at 375, 1024, 1280, 1366 or 1600px.
 - **Bug found on the way:** the small element helper treated any attribute starting with "on" as an event handler, which would have swallowed `open` on the evidence groups; it now does that only for functions.
