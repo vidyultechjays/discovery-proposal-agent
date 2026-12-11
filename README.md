@@ -110,7 +110,7 @@ Saved state for every run (used by `resume` and `review`) is in `runs/checkpoint
 | Exit code | Meaning |
 |---|---|
 | `0` | Done. |
-| `1` | A step returned unusable output twice. `resume` carries on from the last finished stage. |
+| `1` | A step's output was still unusable after its retries (invalid JSON after one repair, or the gateway's "bad model output" three times). `resume` carries on from the last finished stage. |
 | `2` | The model endpoint is unreachable, the bundle has no readable documents or is too large, or a run id / review decision is wrong. |
 | `3` | Stopped by a run cap (cost or model calls). The report is written from what the run had; `resume --max-cost` carries on. |
 | `4` | Awaiting review, and nobody was at a terminal to answer. `review <run_id>` carries on. |
@@ -309,4 +309,4 @@ Model `claude/sonnet` (judge: `claude/sonnet`). One run per case.
 - **Context trimming is blunt.** Research drops the oldest tool results (never the task) when it nears its budget; it doesn't summarise them.
 - **One machine.** Saved state is a SQLite file in `runs/`; a run can't move to another machine.
 - **Multi-meeting quality isn't in the eval set yet:** `add` is covered by unit tests only; the eval runner runs one bundle per case.
-- **Company research and stakeholder context** are new in Week 2 and haven't been compared before/after on the golden set yet (see DECISIONS.md).
+- **Company research and stakeholder context** were compared before/after on only three cases, one run each (see DECISIONS.md): the model uses them, but the answer keys don't reward company context, so the eval can't show a gain yet.
