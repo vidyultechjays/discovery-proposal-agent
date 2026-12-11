@@ -252,3 +252,17 @@ Dated log of choices and why. Newest at the bottom.
 - **Live check after the fix:** `web_search` returned 5 real sources; `company_research("W.W. Grainger")` returned 12 (Wikipedia, Bloomberg, Grainger's press room and investor news); `stakeholder_context("VP of Digital Commerce")` returned 4 role-description pages; `stakeholder_context("Marcus Lee")` (a person in ex02's documents) was refused. `fetch_page` on Wikipedia gets a 403 (the site refuses our bot User-Agent). That's handled as a readable error, and we don't disguise the agent as a browser.
 - **ex01-ex03 rerun with the tools on (one run each):** 3/3 passed, gap recall 0.92 (same as with them off), $0.18 per run. Every run's searches returned real results. The model used `company_research` and `stakeholder_context` in ex01 and ex02 (2-3 company-context findings each, e.g. Grainger's size and Q3 2026 sales, Columbia's ecommerce organisation), and chose plain web search in ex03, where the requirements are detailed.
 - **The earlier ex02 failure was subAPI, not the tools:** a 502 "bad model output" on the first research turn, twice in a row, before any tool ran. In this rerun the same 502 happened once in ex01 and once in ex03, and the single retry fixed both.
+
+## 2026-12-11: Web UI rebuilt and tested live as a user would
+- **Why:** the old page worked but was plain, and some things a reviewer needs were missing. Rebuilt in a calmer card style (frosted cards, pill navigation, status tiles), still one standard-library server and one HTML file with no outside fonts or scripts, so it stays fully local.
+- **Added:** client name on upload (used as the run's title and for company research), search and status filters, step-by-step progress, downloads (report, proposal, brief data), resume with a cost cap from the page, a Documents tab, and the evidence (facts, open questions, findings) on the review page. 16 server tests for the new routes and rules; downloads are limited to three named files.
+- **Found and fixed during live testing:**
+  - "Based on K1, K3, L4" meant nothing on its own; each id is now a chip that shows the fact on hover and jumps to it on click. All 86 ids in a finished run resolve.
+  - The evidence sat below the Approve button, so you'd decide before seeing it; it now comes first.
+  - Text under the see-through header was hard to read; the header is now blurred.
+  - After a reload, a failed run showed only "didn't finish" because the reason lived in server memory. The server now writes the reason into the run's trace, and the page and Trace tab show it.
+  - A reload while the browser was mid-request printed a stack trace in the server log; a closed connection is now ignored.
+  - On a phone, the nav pill covered the "awaiting review" badge; the badge is compact at small widths.
+  - Several rejected files gave one long run-on message; they're now a list, one reason per file.
+- **Model retries:** a live run failed at its first step after subAPI's "bad model output" 502 came twice in a row. A third try is now allowed (`MALFORMED_ATTEMPTS = 3`) before the step fails; the trace records each attempt.
+- **Not verified live:** a full new run from the page to an approved proposal. During testing the `claude` CLI behind subAPI stopped answering (every call, even "reply ok", timed out; `npm run doctor` shows it installed and signed in), so new runs could only reach "failed, resume available". The review, download, document and trace views were checked on earlier real runs.

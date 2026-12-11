@@ -12,6 +12,7 @@ from discovery.retry import with_retries
 from discovery.trace import Tracer
 
 MODEL_ATTEMPTS = 3
+MALFORMED_ATTEMPTS = 3  # subAPI's "bad model output" 502: seen twice in a row in live runs, so allow a third try
 
 
 def _transient_model_error(e: Exception) -> bool:
@@ -66,10 +67,10 @@ class LLMClient:
             except openai.APIStatusError as e:
                 if e.status_code != 502:
                     raise
-                bad_output += 1  # subAPI: the model's reply was malformed; usually fine on one retry
-                if bad_output > 1:
-                    raise ModelError(f"{step}: the model returned malformed output twice (502)") from e
-                self.tracer.event(step, "retry", reason="502 bad model output")
+                bad_output += 1  # subAPI: the model's reply was malformed; usually fine on a retry
+                if bad_output >= MALFORMED_ATTEMPTS:
+                    raise ModelError(f"{step}: the model returned malformed output {bad_output} times (502)") from e
+                self.tracer.event(step, "retry", reason="502 bad model output", attempt=bad_output)
                 return once()
 
         def on_retry(n: int, e: Exception, delay: float) -> None:

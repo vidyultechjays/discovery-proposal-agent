@@ -129,12 +129,15 @@ uv run python -m discovery gen --company "Chewy" --seed 1 --scenario "notes plus
 uv run python -m frontend
 ```
 
-Then open http://127.0.0.1:8000. It uses only the standard library and listens only on your own machine.
-- **New run:** drop in `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files (up to 10), set each file's type, date and author or role, and start a run. When the options are ready the run pauses and the Brief tab shows a review panel: tick options to drop, pick one to recommend, then Approve, or Reject with feedback and the agent writes new options. Runs waiting for you show as `awaiting_review` in the list. Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
-- **Live progress:** the five steps tick off as they finish, with model calls, tool calls, tokens, cost and elapsed time.
-- **Brief tab:** Known, Unknown, Landscape and Options. Click a citation to jump to that exact line in the source document.
-- **Trace tab:** every model call, tool call, stage result and guard decision from `trace.jsonl`.
-- **Runs list:** every past run, including eval runs.
+Then open http://127.0.0.1:8000. It uses only the standard library, no outside fonts or scripts, and listens only on your own machine. It follows your system's light or dark setting and works at phone width.
+- **Runs:** every past run (including eval runs), grouped by Today, This week and Earlier, with status, document count and cost. Search by name (press `/`), and filter by status. The header shows how many runs are waiting for your review; click it to see them.
+- **New run:** optionally name the client company (the agent researches its public information, and the run is shown under that name). Drop in `.md`, `.txt`, Word `.docx`, PDF or PowerPoint `.pptx` files (up to 10) and set each file's type, date and author or role. Wrong types, empty files, duplicates and files over the size limits are caught before upload, each with its reason. Uploads are saved under `runs/uploads/`, which git ignores. Use synthetic, public or internal material, never client data.
+- **Live progress:** the steps (Extract facts, Find gaps, Research, Options, Review, Proposal, Report) tick off as they finish, with model calls, tool calls, tokens, cost and working time.
+- **Review:** when the options are ready the run pauses. The page shows what the options rest on first (the facts, open questions and research findings), then each option. Hover an id like K7 or L4 under an option to see that fact; click it to jump to it. Drop options, pick one to recommend, then Approve, or Reject with feedback and the agent writes new options.
+- **Brief tab:** Known, Unknown, Company and Stakeholder context, Landscape, Options and the proposal draft. Click a citation to open that exact line in the source document (Documents tab).
+- **Trace tab:** every model call, tool call, stage result, retry and guard decision from `trace.jsonl`, filterable by kind.
+- **Downloads:** the report, the proposal and the brief data (JSON).
+- **Resume:** a run that stopped at its cost cap or failed (for example when the model gateway is down) can be resumed from its last finished step, with a new cost cap. The page says why the run stopped, even after a reload.
 
 Only one run at a time, because there's one model gateway. It's a viewer and launcher around `run_engagement()`; the agent itself doesn't depend on it.
 

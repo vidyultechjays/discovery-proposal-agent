@@ -114,14 +114,23 @@ def test_502_bad_provider_output_is_retried_once(tmp_path):
     assert c.chat([{"role": "user", "content": "x"}], step="s").content == "ok" and stub.calls == 2
 
 
-def test_502_twice_is_a_model_error_not_unavailable(tmp_path):
+def test_502_twice_is_retried_again(tmp_path):
+    # live runs on 2026-12-11 hit two 502s in a row three times; a third try is allowed
+    stub = FlakyCompletions([_status(502), _status(502)], _completion("ok"))
+    c, t = _client(tmp_path, stub)
+    assert c.chat([{"role": "user", "content": "x"}], step="s").content == "ok" and stub.calls == 3
+    assert len([e for e in t.events if e["kind"] == "retry"]) == 2
+
+
+def test_502_three_times_is_a_model_error_not_unavailable(tmp_path):
     from discovery.llm import ModelError
 
-    stub = FlakyCompletions([_status(502), _status(502)], _completion("ok"))
+    stub = FlakyCompletions([_status(502), _status(502), _status(502)], _completion("ok"))
     c, _ = _client(tmp_path, stub)
     with pytest.raises(ModelError) as e:
         c.chat([{"role": "user", "content": "x"}], step="s")
     assert not isinstance(e.value, ModelUnavailable) and "subAPI running" not in str(e.value)
+    assert "3 times" in str(e.value)
 
 
 def test_connection_error_retried_then_succeeds(tmp_path):
