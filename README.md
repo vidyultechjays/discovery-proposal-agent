@@ -115,7 +115,7 @@ Saved state for every run (used by `resume` and `review`) is in `runs/checkpoint
 | `3` | Stopped by a run cap (cost or model calls). The report is written from what the run had; `resume --max-cost` carries on. |
 | `4` | Awaiting review, and nobody was at a terminal to answer. `review <run_id>` carries on. |
 
-A run takes about 1–3 minutes and about $0.07–0.23 in API-equivalent cost (subAPI itself runs on a subscription).
+A run takes about 1–3 minutes and usually $0.07–0.25 in API-equivalent cost (subAPI itself runs on a subscription); the golden-set mean is $0.16. A long transcript with stakeholder research has reached $0.40, close to the default $0.50 cap.
 
 **Make a new synthetic test case:**
 ```
