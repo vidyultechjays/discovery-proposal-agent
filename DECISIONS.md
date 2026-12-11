@@ -266,3 +266,16 @@ Dated log of choices and why. Newest at the bottom.
   - Several rejected files gave one long run-on message; they're now a list, one reason per file.
 - **Model retries:** a live run failed at its first step after subAPI's "bad model output" 502 came twice in a row. A third try is now allowed (`MALFORMED_ATTEMPTS = 3`) before the step fails; the trace records each attempt.
 - **Not verified live:** a full new run from the page to an approved proposal. During testing the `claude` CLI behind subAPI stopped answering (every call, even "reply ok", timed out; `npm run doctor` shows it installed and signed in), so new runs could only reach "failed, resume available". The review, download, document and trace views were checked on earlier real runs.
+
+## 2026-12-11: Web UI uses the full screen width, light theme only
+- **Why:** the page was a fixed 860px column, so on a laptop or monitor most of the screen was empty and a brief meant a lot of scrolling. Asked for by the user, along with a light theme.
+- **Layout** (the pattern dense dashboards use, such as Linear, Vercel and GitHub's pull request page): content up to 1680px wide with 32px margins.
+  - The runs list is a table (run, status, created, documents, cost, tokens) with a sticky column header; on a phone it falls back to compact rows.
+  - A run page has a sticky sidebar (title, status, stats, progress steps, downloads) and the content beside it. The tab bar is sticky and carries "Jump to" links for the brief's sections.
+  - Known and Unknown sit side by side; a section alone on its row splits its items into two columns; options sit in a grid; the proposal reads in two columns; documents sit side by side.
+  - The review page puts the options and a sticky evidence panel side by side from 1400px; clicking an id scrolls the panel to it. Narrower, the evidence stays above the options.
+  - Each Known or Unknown item is one line shorter: its kind, id and citations share the first line.
+  - New run: the form on the left, a sticky panel on the right with what happens next, the data rule and the Start button.
+- **Light theme only:** the dark variant is removed and the page declares `color-scheme: light`, so it stays light whatever the system setting.
+- **Measured:** a finished run's brief went from one 860px column to two; at 1366px the Known list went from 2,474px to 1,606px tall (35% shorter), and no page scrolls sideways at 375, 1024, 1280, 1366 or 1600px.
+- **Bug found on the way:** the small element helper treated any attribute starting with "on" as an event handler, which would have swallowed `open` on the evidence groups; it now does that only for functions.
