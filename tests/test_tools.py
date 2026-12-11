@@ -205,3 +205,40 @@ def test_transcript_full_tool_result(env, monkeypatch):
     line = json.loads((env[1].run_dir / "transcript.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert line["tool"] == "fetch_page" and line["result"].count("y") == 5000
     assert len(env[1].events[-1]["result_preview"]) == 200
+
+
+# --- search backends: only real links count, fall back to the next backend ---------------
+
+def test_relative_links_are_not_results(env, monkeypatch):
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [
+        {"title": "ad", "href": "/go/v1/AUaFnee", "body": "x"}, {"title": "y", "href": "//t.example/x", "body": "y"}])
+    assert call(env, "web_search", {"query": "q"}) == T.UNUSABLE_SEARCH
+
+
+def test_backends_tried_in_order_until_real_links(monkeypatch):
+    seen = []
+
+    def fake(query, max_results, backend):
+        seen.append(backend)
+        if backend == "yahoo":
+            return [{"title": "junk", "href": "/go/v1/abc", "body": ""}]
+        if backend == "duckduckgo":
+            raise RuntimeError("No results found.")
+        return [{"title": "ok", "href": "https://real.example/a", "body": "b"}]
+    monkeypatch.setattr(T, "_ddgs_text", fake)
+    rows = T._search_ddgs("q", 5)
+    assert seen == ["yahoo", "duckduckgo", "brave"] and rows[0]["href"] == "https://real.example/a"
+
+
+def test_all_backends_empty_returns_empty(monkeypatch):
+    monkeypatch.setattr(T, "_ddgs_text", lambda q, m, backend: (_ for _ in ()).throw(RuntimeError("No results found.")))
+    assert T._search_ddgs("q", 5) == []
+
+
+def test_backend_error_other_than_empty_moves_on(monkeypatch):
+    def fake(query, max_results, backend):
+        if backend == "yahoo":
+            raise RuntimeError("ratelimit")
+        return [{"title": "ok", "href": "https://real.example/a", "body": "b"}]
+    monkeypatch.setattr(T, "_ddgs_text", fake)
+    assert T._search_ddgs("q", 5)[0]["href"] == "https://real.example/a"

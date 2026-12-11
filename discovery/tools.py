@@ -56,9 +56,44 @@ def untrusted(source: str, text: str) -> str:
     return f'<untrusted source="{attr(source)}">\n{neutralize(text)}\n</untrusted>'
 
 
-def _search_ddgs(query: str, max_results: int) -> list[dict]:
+# ddgs can query several search engines. Checked live on 2026-12-11: "auto" mostly picked a backend that
+# returned relative "/go/v1/..." redirect links (not real URLs); DuckDuckGo, Bing, Brave and Mojeek returned
+# nothing (likely rate limits); Yahoo returned real links every time. So try them in this order, and move
+# on whenever one gives no real link.
+SEARCH_BACKENDS = ("yahoo", "duckduckgo", "brave", "bing", "google")
+
+
+def _is_link(href) -> bool:
+    return isinstance(href, str) and href.startswith(("http://", "https://"))
+
+
+def _ddgs_text(query: str, max_results: int, backend: str) -> list[dict]:
     from ddgs import DDGS
-    return list(DDGS(timeout=SEARCH_TIMEOUT_S).text(query, max_results=max_results))
+    return list(DDGS(timeout=SEARCH_TIMEOUT_S).text(query, max_results=max_results, backend=backend))
+
+
+def _search_ddgs(query: str, max_results: int) -> list[dict]:
+    """Rows from the first backend that returns at least one real http(s) link. If none does, the last
+    unusable rows (so the model hears "unusable"), or [] when every backend found nothing. If every backend
+    failed outright, the last error is raised (so retries and the error message still apply)."""
+    junk: list = []
+    last_error: Exception | None = None
+    found_nothing = False
+    for backend in SEARCH_BACKENDS:
+        try:
+            rows = _ddgs_text(query, max_results, backend)
+        except Exception as e:  # ddgs raises "No results found." instead of returning []
+            if "no results found" in str(e).lower():
+                found_nothing = True
+            else:
+                last_error = e
+            continue
+        if any(isinstance(r, dict) and _is_link(r.get("href")) for r in rows):
+            return rows
+        junk = rows or junk
+    if junk or found_nothing or last_error is None:
+        return junk
+    raise last_error
 
 
 def _search_tavily(query: str, max_results: int, api_key: str) -> list[dict]:
@@ -205,7 +240,7 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
         results = search_rows(query, max_results)
         if not results:
             return EMPTY_SEARCH.format(query=query)
-        usable = [r for r in results if isinstance(r, dict) and isinstance(r.get("href"), str) and r["href"]]
+        usable = [r for r in results if isinstance(r, dict) and _is_link(r.get("href"))]  # real links only
         if not usable:
             return UNUSABLE_SEARCH
         return "\n".join(untrusted(r["href"], f"{r.get('title') or ''}\n{r.get('body') or ''}") for r in usable)
