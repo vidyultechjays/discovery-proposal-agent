@@ -62,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "fault", None):
         settings = settings.model_copy(update={"fault": args.fault})
     auto = getattr(args, "auto_approve", False)
+    continued = args.command in ("resume", "review", "add")  # carries on a run started by an earlier command
     try:
         if args.command == "resume":
             result = P.resume_engagement(args.run_id, settings, auto_approve=auto, max_cost=args.max_cost,
@@ -81,6 +82,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"awaiting review: python -m discovery review {result.run_id}")
                 return 4
             result = P.resume_engagement(result.run_id, settings, decision=d.model_dump())
+            continued = True
     except (ModelUnavailable, BundleError, P.RunNotFound, P.NotAwaitingReview, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -92,7 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     print(result.report_path)
     print(f"steps={result.steps} tokens={result.total_tokens} cost=${result.cost_usd:.4f} "
-          f"latency={result.latency_ms / 1000:.1f}s")
+          f"latency={result.latency_ms / 1000:.1f}s"
+          + ("  (steps and latency: this command; tokens and cost: the whole run)" if continued else ""))
     _print_by_step(result.trace_path)
     if result.stopped_reason:
         print(f"{result.stopped_reason}. Carry on with a higher cap: "

@@ -161,6 +161,10 @@ Dated log of choices and why. Newest at the bottom.
 
 ## 2026-12-08: Week 2 plan and failure categories
 - **Week 1 result:** 99/100. The one lost point (runs end to end, 19/20) came with this feedback: *"Make setup self-contained, for example by documenting a plain OpenAI-key path that works without the gateway."* Fixed in Week 2 (README setup path B).
+- **Top 3 issues going into Week 2** (from the feedback, the eval runs and the live runs in the table below):
+  1. **Setup depended on the gateway.** Nobody without subAPI could run the agent. Fixed by setup path B and an offline `harness-check`.
+  2. **Tools failed or came back empty, and research could give up.** 3 of 5 searches returned nothing in one live run, and a page refused the fetch. Fixed by retries with backoff, error messages the model can act on, and (later) search falling back across backends.
+  3. **No record of *why* the agent did something, and research was the costly step.** The trace kept sizes and costs but no text, and research took about 65k tokens per run. Fixed by `transcript.jsonl`, a research context budget, and per-run cost and call caps.
 - **Week 2 is graded on robustness, observability and cost awareness.** Plan: `docs/plans/2026-12-08-week2-harness-plan.md`, design: `docs/specs/2026-12-08-week2-harness-design.md`. Tier 1 is every playbook Week 2 item. Tier 2 is the product features (proposal draft, PDF/PPTX, company research, stakeholder context, a later meeting's documents, web review panel), built in that order only when the day's Tier 1 work is green. Any Tier 2 feature not finished and tested by **Friday 2 PM IST** stays off and is listed here.
 - **Failure categories** (playbook: wrong tool, bad arguments, gave up early, looped, hallucinated), from the two Week 1 eval runs and four recorded live runs:
 

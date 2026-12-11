@@ -39,6 +39,16 @@ def test_line_is_one_indexed():
     assert d.line(1).startswith("# Discovery call notes")
 
 
+def test_missing_bundle_folder_says_so(tmp_path):
+    with pytest.raises(BundleError, match="bundle folder not found"):
+        load_bundle(tmp_path / "no-such-case")
+
+
+def test_bundle_without_docs_folder_says_where_documents_go(tmp_path):
+    with pytest.raises(BundleError, match="no docs/ folder"):
+        load_bundle(tmp_path)
+
+
 def test_empty_bundle_raises(tmp_path):
     (tmp_path / "docs").mkdir()
     with pytest.raises(BundleError, match="no supported documents"):

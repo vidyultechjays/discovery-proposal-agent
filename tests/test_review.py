@@ -151,3 +151,21 @@ def test_review_not_awaiting_exits_2(settings, monkeypatch, capsys):
     _patch_run(monkeypatch, settings, [])
     assert main(["review", r.run_id, "--approve"]) == 2
     assert "is not awaiting review" in capsys.readouterr().err
+
+
+def test_cli_summary_line_says_which_numbers_cover_the_whole_run(settings, monkeypatch, capsys):
+    # tokens and cost come from the whole run's trace; steps and latency only from this command
+    r = start(settings)
+    _patch_run(monkeypatch, settings, [])
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    assert main(["review", r.run_id, "--approve"]) == 0
+    line = next(l for l in capsys.readouterr().out.splitlines() if l.startswith("steps="))
+    assert "this command" in line and "whole run" in line
+
+
+def test_cli_summary_line_plain_for_a_run_in_one_go(settings, monkeypatch, capsys):
+    _patch_run(monkeypatch, settings, [KNOWN, UNKNOWN, TOOL, FINDINGS, OPTIONS, PROPOSAL])
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    assert main(["run", str(FIXTURE), "--auto-approve"]) == 0
+    line = next(l for l in capsys.readouterr().out.splitlines() if l.startswith("steps="))
+    assert "this command" not in line

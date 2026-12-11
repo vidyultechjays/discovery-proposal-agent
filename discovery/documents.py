@@ -196,6 +196,10 @@ def load_bundles(dirs: list[Path], name: str) -> Bundle:
 def load_bundle(path: Path) -> Bundle:
     path = Path(path)
     docs_dir = path / "docs"
+    if not path.is_dir():
+        raise BundleError(f"bundle folder not found: {path}")
+    if not docs_dir.is_dir():
+        raise BundleError(f"no docs/ folder in {path}: put the documents in {docs_dir}")
     manifest_path = path / "manifest.yaml"
     manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {} if manifest_path.exists() else {}
     docs: dict[str, Document] = {}
