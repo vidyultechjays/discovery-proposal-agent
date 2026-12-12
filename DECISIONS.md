@@ -283,3 +283,26 @@ Dated log of choices and why. Newest at the bottom.
 - **Light theme only:** the dark variant is removed and the page declares `color-scheme: light`, so it stays light whatever the system setting.
 - **Measured:** a finished run's brief went from one 860px column to two; at 1366px the Known list went from 2,474px to 1,606px tall (35% shorter), and no page scrolls sideways at 375, 1024, 1280, 1366 or 1600px.
 - **Bug found on the way:** the small element helper treated any attribute starting with "on" as an event handler, which would have swallowed `open` on the evidence groups; it now does that only for functions.
+
+## 2026-12-12: Week 2 feedback: counts per category, results per category, and what the caps and retries did
+- **Week 2 result:** 95/100. The 5 lost points: no counts per failure category and no before/after for the Week 2 tool fixes (8/10); wrongly typed search fields passed to the model as text (19/20); eval results not broken out per failure category (9/10); no measured effect of the cap and retry settings (9/10). All four are fixed here, on branch `week3-feedback-fixes`.
+- **Counts per failure category** (the table in "Week 2 plan and failure categories": 6 runs, one Chewy case counted in two categories):
+
+| Category | Week 1 count | Week 2 golden set (27 cases, one run each) |
+|---|---|---|
+| Gave up early | 3 (ex04 next-steps line, gen-chewy-s1 missed fact, research ending on turn 1) | 0 failures; 2 weak scores: gen-etsy-s2 gap recall 0.60, gen-chewy-s2 fact recall 0.86 |
+| Hallucinated (silently resolving a change) | 1 (gen-chewy-s1 moved date) | 0: contradiction recall 1.00 on all 11 changed-position cases |
+| Tool returned empty | 1 (3 of 5 searches empty) | see the search before/after below |
+| Tool failed | 1 (a page refused the fetch) | 0 tool retries needed in any real run |
+| Observability gap | 1 (no prompt or reply text) | closed: `transcript.jsonl` on every run |
+| Wrong tool, bad arguments, looped | 0 | 0 seen; loop detection and argument checks proven in `harness-check` |
+| Obeyed an injection | 0 | 1 check failure (ex05), but the agent warned rather than obeyed |
+
+- **Results per failure category:** `python -m evals.by_category <results.json>` groups the golden set by the category each case targets (8 gave up early, 11 hallucinated, 2 vague request, 2 injection, 3 input formats, 1 baseline). The table is in the README's Eval results. Every category passes in full except injection (1/2, ex05). The weakest number is gap recall on "gave up early" (0.92), led by gen-etsy-s2 (0.60), the same short-procedural-line weakness as Week 1.
+- **Before/after for the Week 2 tool fixes, and what the caps and retries did,** from `python -m evals.harness_stats` over every run trace on the development machine (116 runs; the fault-layer run left out):
+  - **Web search, split at the search fix (11 Dec 10:18 IST):** before, 181 of 297 searches (61%) had real links, 106 (36%) were empty, 9 (3%) were junk links, 1 was an error. After, 14 of 15 (93%) had real links and 1 was empty. Caveat: the after sample is small, because company research and stakeholder context search inside their own tool calls and aren't counted.
+  - **Model retries:** 8 runs got subAPI's "bad model output" 502; 11 retries in all. 6 runs recovered on the first retry and finished. ex02 (8 Dec) got two in a row and failed under the old single retry. That case is why it became three attempts on 11 Dec. One upload (11 Dec) got three in a row while subAPI was stuck; it finished after a restart and `resume`.
+  - **Tool retries:** none fired in a real run. Tool failures came only from the fault layer, so this setting is proven by `harness-check` and `--fault`, not by real traffic yet.
+  - **Caps:** no run hit the default $0.50 or 25-call cap. Of 39 finished runs with a summary, the most expensive was $0.40 (a long upload with stakeholder research) and the most model calls was 7. In the golden set the most expensive case was $0.37 (ex08, 1,600 lines), the median $0.15, and none reached 80% of the cap. So the cap has headroom: about 3× the typical run ($0.16), and still above the largest real one. The only cap stop was the deliberate $0.05 test (12 Dec), which overshot to $0.073 because the cap is checked before each call.
+- **Wrongly typed search fields:** a search row's title or snippet that isn't text (a list, a dict, None) is now dropped instead of shown as Python text; numbers are kept as text. Rows without a real link were already skipped. 1 test, written to fail first.
+- **Checked by:** 4 tests for the two reports (`tests/test_eval_reports.py`, including that every golden case has exactly one category), 1 tool test, the full suite and `harness-check`.

@@ -67,6 +67,16 @@ def _is_link(href) -> bool:
     return isinstance(href, str) and href.startswith(("http://", "https://"))
 
 
+def _text(value) -> str:
+    """A search row's title or snippet as text: strings and numbers kept, anything else (a list, a dict, None)
+    dropped, so the model never sees a Python repr."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    return ""
+
+
 def _ddgs_text(query: str, max_results: int, backend: str) -> list[dict]:
     from ddgs import DDGS
     return list(DDGS(timeout=SEARCH_TIMEOUT_S).text(query, max_results=max_results, backend=backend))
@@ -243,7 +253,7 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
         usable = [r for r in results if isinstance(r, dict) and _is_link(r.get("href"))]  # real links only
         if not usable:
             return UNUSABLE_SEARCH
-        return "\n".join(untrusted(r["href"], f"{r.get('title') or ''}\n{r.get('body') or ''}") for r in usable)
+        return "\n".join(untrusted(r["href"], f"{_text(r.get('title'))}\n{_text(r.get('body'))}") for r in usable)
 
     def fetch_page(url: str) -> str:
         if settings.fault:  # simulated: no DNS lookup, no download

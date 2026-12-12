@@ -242,3 +242,13 @@ def test_backend_error_other_than_empty_moves_on(monkeypatch):
         return [{"title": "ok", "href": "https://real.example/a", "body": "b"}]
     monkeypatch.setattr(T, "_ddgs_text", fake)
     assert T._search_ddgs("q", 5)[0]["href"] == "https://real.example/a"
+
+
+def test_wrongly_typed_search_fields_never_reach_the_model_as_repr(env, monkeypatch):
+    # evaluator's week 2 probe: a title or body that isn't text was printed as its Python repr
+    monkeypatch.setattr(T, "_search_ddgs", lambda query, max_results: [
+        {"href": "https://a.example", "title": ["not", "text"], "body": {"k": "v"}},
+        {"href": "https://b.example", "title": 2026, "body": "real snippet"}])
+    out = call(env, "web_search", {"query": "a"})
+    assert "['not'" not in out and "{'k'" not in out
+    assert "https://a.example" in out and "real snippet" in out and "2026" in out
