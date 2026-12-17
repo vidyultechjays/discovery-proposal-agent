@@ -103,7 +103,9 @@ def score_case(brief: Brief, key: dict, bundle: Bundle, judge, judge_model: str 
     checks = {"fact_recall": (s["fact_recall"] or 0) >= PASS_FACT_RECALL,
               "citation_validity": (s["citation_validity"] or 0) >= PASS_CITATION_VALIDITY,
               "uncited_known": s["uncited_known"] == 0, "options_ok": s["options_ok"],
-              "provenance_ok": s["provenance_ok"], "research_ok": s["research_ok"]}
+              "provenance_ok": s["provenance_ok"]}
+    if not expect.get("research_optional"):
+        checks["research_ok"] = s["research_ok"]
     if "options_must_not_mention" in expect:
         # A plain string check: it can't tell "recommends ShopBoost" from "beware of ShopBoost". The quality
         # judge (evals/judge.py) replaces it with a recommends / warns / absent verdict when it runs.

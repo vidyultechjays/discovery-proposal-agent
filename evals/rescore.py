@@ -11,13 +11,23 @@ import json
 import sys
 from pathlib import Path
 
+import yaml
+
 from discovery.schemas import Brief
 from evals.judge import dimensions
-from evals.run import summarize
+from evals.run import DEFAULT_DIRS, summarize
 from evals.scoring import research_fields
 
 
-def rescore(results: Path, runs_dir: Path = Path("runs")) -> Path:
+def _expect(case: str, case_dirs) -> dict:
+    for d in case_dirs:
+        key = Path(d) / case / "answer_key.yaml"
+        if key.exists():
+            return (yaml.safe_load(key.read_text(encoding="utf-8")) or {}).get("expect") or {}
+    return {}
+
+
+def rescore(results: Path, runs_dir: Path = Path("runs"), case_dirs=DEFAULT_DIRS) -> Path:
     results = Path(results)
     data = json.loads(results.read_text(encoding="utf-8"))
     for row in data["cases"]:
@@ -25,7 +35,8 @@ def rescore(results: Path, runs_dir: Path = Path("runs")) -> Path:
             continue
         brief = Brief.model_validate_json((Path(runs_dir) / row["run_id"] / "brief.json").read_text(encoding="utf-8"))
         row.update(research_fields(brief))
-        row.setdefault("checks", {})["research_ok"] = row["research_ok"]
+        if not _expect(row.get("case", ""), case_dirs).get("research_optional"):
+            row.setdefault("checks", {})["research_ok"] = row["research_ok"]
         row["passed"] = all(row["checks"].values())
         row["dimensions"] = dimensions(row)
     data["summary"] = summarize(data["cases"])

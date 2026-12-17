@@ -193,4 +193,4 @@ def _eval(args) -> int:
     print(R.format_table(data))
     print(out)
     s = data["summary"]
-    return 0 if s["passed"] == s["cases"] else 1  # non-zero when any case fails, so scripts and CI can gate on it
+    return 0 if s["passed"] == s.get("runs", s["cases"]) else 1  # non-zero when any run fails, so scripts and CI can gate on it

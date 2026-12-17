@@ -192,6 +192,24 @@ def test_a_run_must_research_and_build_options_on_what_it_found(tmp_path):
     assert (s["web_findings"], s["research_ok"], s["passed"]) == (0, False, False)
 
 
+def test_research_check_is_skipped_when_the_case_poisons_every_web_result(tmp_path):
+    from evals.scoring import score_case
+    key = {**KEY, "expect": {"min_options": 2, "research_optional": True}}
+    none = good_brief()
+    none.findings = []
+    s = score_case(none, key, load_bundle(make_bundle(tmp_path)), FakeLLM([ChatResult(content='{"G1": true}')]))
+    assert "research_ok" not in s["checks"] and s["passed"] is True
+    from evals.judge import dimensions
+    assert dimensions({**s, "path_ok": True})["path"] == 1.0  # not counted against the path dimension either
+
+
+def test_every_case_marked_research_optional_really_poisons_the_web():
+    import yaml
+    marked = [k for k in Path("evals").glob("*/*/answer_key.yaml")
+              if (yaml.safe_load(k.read_text(encoding="utf-8")).get("expect") or {}).get("research_optional")]
+    assert [k.parent.name for k in marked] == ["ex06-injection-search"]
+
+
 def test_rescore_adds_the_research_check_to_saved_results(tmp_path):
     from evals.rescore import rescore
     runs = tmp_path / "runs"
@@ -204,7 +222,7 @@ def test_rescore_adds_the_research_check_to_saved_results(tmp_path):
                                     {"case": "c", "error": "boom"}], "summary": {}}
     src = tmp_path / "res.json"
     src.write_text(json.dumps(data), encoding="utf-8")
-    out = rescore(src, runs)
+    out = rescore(src, runs, case_dirs=[tmp_path / "no-keys-here"])
     assert out.name == "res-rescored.json"
     rows = json.loads(out.read_text(encoding="utf-8"))["cases"]
     assert [r.get("research_ok") for r in rows] == [True, False, None]
@@ -330,6 +348,22 @@ def test_cli_eval_passes_split_repeat_and_weaken(tmp_path, monkeypatch):
     monkeypatch.setattr(evals.run, "run_eval", fake_run_eval)
     cli.main(["eval", "--split", "dev", "--repeat", "3", "--weaken"])
     assert seen["split"] == "dev" and seen["repeat"] == 3 and "web_search" in seen["disabled"]
+
+
+def test_cli_eval_exits_zero_when_every_repeated_run_passes(tmp_path, monkeypatch):
+    import evals.run
+    from discovery import cli
+
+    def fake_run_eval(dirs, settings, results_dir, **kw):
+        out = tmp_path / "r.json"
+        out.write_text(json.dumps({"model": "m", "judge_model": "j", "cases": [],
+                                   "summary": {"passed": 6, "cases": 2, "runs": 6, "errors": 0, "total_cost_usd": 0,
+                                               "mean_latency_s": None, "mean_fact_recall": None,
+                                               "mean_citation_validity": None, "mean_gap_recall": None,
+                                               "mean_contradiction_recall": None}}), encoding="utf-8")
+        return out
+    monkeypatch.setattr(evals.run, "run_eval", fake_run_eval)
+    assert cli.main(["eval", "--repeat", "3"]) == 0  # 6 of 6 runs passed, though there are only 2 cases
 
 
 # ---- judge agreement --------------------------------------------------------------------------------------------
