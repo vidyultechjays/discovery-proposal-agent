@@ -1,0 +1,67 @@
+company: Macy's
+scenario: 'Very vague call transcript: the client wants ''an agent like everyone else has'' for the marketing team and cannot
+  name a goal, data source or owner.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Client wants an 'agent like everyone else has' for the marketing team
+  doc_id: 01-call-transcript
+  line: 5
+  quote: we want an agent like everyone else has
+- id: F2
+  text: Leadership keeps asking why marketing has no AI agent
+  doc_id: 01-call-transcript
+  line: 7
+  quote: Our leadership keeps asking why we don't have one.
+- id: F3
+  text: Marketing team is roughly 25 people
+  doc_id: 01-call-transcript
+  line: 17
+  quote: Around 25 people, I think.
+- id: F4
+  text: Initial desired timing was by the holidays
+  doc_id: 01-call-transcript
+  line: 15
+  quote: We'd like something by the holidays, if possible.
+- id: F5
+  text: Budget is not set
+  doc_id: 01-call-transcript
+  line: 15
+  quote: Budget isn't set.
+- id: F6
+  text: Team members suggested email subject lines and ad copy help
+  doc_id: 02-followup-email
+  line: 7
+  quote: Some folks want help writing email subject lines and ad copy.
+- id: F7
+  text: No one volunteered to own the agent
+  doc_id: 02-followup-email
+  line: 9
+  quote: Nobody volunteered to own it.
+gaps:
+- id: G1
+  text: No defined goal or success metric for the agent
+- id: G2
+  text: No identified data source or system of record, and unknown data access or permissions
+- id: G3
+  text: No named owner or sponsor accountable after launch
+- id: G4
+  text: No budget figure or approval process
+- id: G5
+  text: No info on existing marting tools, brand guidelines, or compliance and legal review requirements
+contradictions:
+- id: C1
+  text: Dale first wanted delivery by the holidays, then said early next year is more realistic.
+  doc_ids:
+  - 01-call-transcript
+  - 02-followup-email
+doc_requests:
+- id: R1
+  text: List of the marketing team's current tools and platforms (email, ads, analytics) with owners
+- id: R2
+  text: Examples of recent weekly performance reports or dashboards the team uses
+- id: R3
+  text: Brand voice and copy guidelines plus any legal/compliance review rules for marketing content
+expect:
+  min_options: 2

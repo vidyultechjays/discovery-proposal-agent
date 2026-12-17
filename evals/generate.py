@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from discovery.documents import TEXT_SUFFIXES, load_bundle
+from discovery.documents import TEXT_SUFFIXES, BundleError, load_bundle
 
 MAX_REGENERATIONS = 2
 MIN_QUOTE = 8
@@ -144,6 +144,12 @@ def make_bundle(company: str, scenario: str, seed: int, llm, out_dir: Path) -> P
 def check_case(case: Path) -> list[str]:
     """Problems in a case's answer key (facts whose quote isn't on the stated line, bad doc ids). [] = OK."""
     key = yaml.safe_load((Path(case) / "answer_key.yaml").read_text(encoding="utf-8"))
+    if (key.get("expect") or {}).get("bundle_error"):  # a case that checks a bad bundle is refused cleanly
+        try:
+            load_bundle(Path(case))
+        except BundleError:
+            return []
+        return ["expect.bundle_error is set, but the bundle loads"]
     bundle = load_bundle(Path(case))
     problems = []
     for f in key.get("facts", []):

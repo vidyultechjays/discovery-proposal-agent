@@ -18,8 +18,8 @@ def test_table_aggregates_per_category():
          "cost_usd": 0.3},
     ]}
     rows = table(results, {"Thin": ["a", "b"]})
-    assert rows == [{"category": "Thin", "cases": 2, "passed": 1, "fact_recall": 0.9, "gap_recall": 0.75,
-                     "contradiction_recall": 1.0, "mean_cost_usd": 0.2, "failed": ["b"]}]
+    assert rows == [{"category": "Thin", "cases": 2, "runs": 2, "passed": 1, "fact_recall": 0.9, "gap_recall": 0.75,
+                     "contradiction_recall": 1.0, "mean_cost_usd": 0.2, "usefulness": None, "failed": ["b"]}]
 
 
 def test_search_results_classified():

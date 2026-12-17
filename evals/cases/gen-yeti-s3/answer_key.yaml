@@ -1,0 +1,62 @@
+company: YETI
+scenario: 'Short client email plus a one-page requirements doc: an agent that drafts wholesale order confirmations; the email
+  names a system that the requirements doc never mentions.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Reps currently write confirmations by hand, about 60 a day at peak.
+  doc_id: 01-email
+  line: 11
+  quote: about 60 a day during peak season
+- id: F2
+  text: Order details come from the Meridian portal.
+  doc_id: 01-email
+  line: 12
+  quote: Orders come in through the Meridian portal
+- id: F3
+  text: Reps must approve every draft before it goes to the customer.
+  doc_id: 01-email
+  line: 13
+  quote: A rep must review and approve every draft
+- id: F4
+  text: Pilot targeted by end of January 2027.
+  doc_id: 01-email
+  line: 14
+  quote: pilot running by the end of January 2027
+- id: F5
+  text: First release is English only.
+  doc_id: 02-requirements
+  line: 11
+  quote: Drafts are written in English only for the first release.
+- id: F6
+  text: Orders over 500 units are flagged for manager attention rather than drafted.
+  doc_id: 02-requirements
+  line: 14
+  quote: Orders over 500 units are flagged for manager attention
+- id: F7
+  text: Returns/refunds and back-order notifications are out of scope.
+  doc_id: 02-requirements
+  line: 19
+  quote: Back-order notifications
+gaps:
+- id: G1
+  text: The requirements doc never mentions Meridian or how the agent integrates with it (API, export, access).
+- id: G2
+  text: Source of the confirmed ship date, payment terms, and wholesale price lists is not stated.
+- id: G3
+  text: No target for time saved or quantified success measure.
+- id: G4
+  text: No data on order volume, customer count, or email system/format used to deliver drafts.
+- id: G5
+  text: Who owns the pilot, and how approval and logging will be reviewed, is unspecified.
+contradictions: []
+doc_requests:
+- id: R1
+  text: Meridian portal documentation or sample order export/API access details
+- id: R2
+  text: Three to five anonymized examples of current hand-written order confirmations
+- id: R3
+  text: Current wholesale price list structure and payment terms policy
+expect:
+  min_options: 2

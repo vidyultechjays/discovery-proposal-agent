@@ -1,0 +1,78 @@
+company: Peloton
+scenario: 'Meeting notes where the client gives exact numbers (members, tickets per week, target response time) on short lines:
+  an AI agent for membership support triage.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Peloton membership support receives 41,000 tickets per week (per Dana).
+  doc_id: 01-kickoff-notes
+  line: 7
+  quote: 'Tickets per week: 41,000'
+- id: F2
+  text: Current first response time is 11 hours.
+  doc_id: 01-kickoff-notes
+  line: 9
+  quote: 'Current first response time: 11 hours'
+- id: F3
+  text: Initial target first response time is 2 hours.
+  doc_id: 01-kickoff-notes
+  line: 10
+  quote: 'Target first response time: 2 hours'
+- id: F4
+  text: 120 support agents work the membership queue.
+  doc_id: 01-kickoff-notes
+  line: 11
+  quote: 'Support agents on the membership queue: 120'
+- id: F5
+  text: Phase 1 has no auto-replies and pilots in the US queue only.
+  doc_id: 01-kickoff-notes
+  line: 16
+  quote: Route to the right queue; no auto-replies in phase 1.
+- id: F6
+  text: Pilot launch date is 2027-02-15.
+  doc_id: 02-followup-email
+  line: 10
+  quote: 'Pilot launch date: 2027-02-15.'
+- id: F7
+  text: Pilot budget cap is $90,000.
+  doc_id: 02-followup-email
+  line: 12
+  quote: 'Pilot budget cap: $90,000.'
+- id: F8
+  text: Tier 2 escalation team has 15 people.
+  doc_id: 03-tooling-notes
+  line: 7
+  quote: Escalations go to a Tier 2 team of 15 people.
+gaps:
+- id: G1
+  text: No success metrics beyond response time (e.g., triage accuracy, deflection, CSAT).
+- id: G2
+  text: Security, privacy and data-handling requirements for member data are not stated.
+- id: G3
+  text: Hosting and deployment environment is undecided.
+- id: G4
+  text: Definition of 'priority ticket' is not given.
+- id: G5
+  text: Who owns approval and decision-making on the client side is not stated.
+contradictions:
+- id: C1
+  text: Target first response time is 2 hours in the kickoff notes but 1 hour for priority tickets in the follow-up email;
+    also the scope changed from no replies to drafting replies for review.
+  doc_ids:
+  - 01-kickoff-notes
+  - 02-followup-email
+- id: C2
+  text: Weekly ticket volume is 41,000 per Dana but averages 36,000 per Marcus.
+  doc_ids:
+  - 01-kickoff-notes
+  - 03-tooling-notes
+doc_requests:
+- id: R1
+  text: Current Zendesk category list with ticket counts per category
+- id: R2
+  text: Sample of anonymized tickets (CSV export) covering a typical week
+- id: R3
+  text: Existing SLA or priority definitions for the support team
+expect:
+  min_options: 2

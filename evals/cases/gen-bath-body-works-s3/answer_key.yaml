@@ -1,0 +1,73 @@
+company: Bath & Body Works
+scenario: 'Call transcript: an agent for store-associate product-knowledge questions; the client states a constraint, then
+  later in the same call softens it.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Initially the client said only handheld store devices, no personal phones.
+  doc_id: 01-call-transcript
+  line: 7
+  quote: Handheld store devices only. No personal phones, that's firm.
+- id: F2
+  text: Answers must come only from the approved product catalog and fragrance guide.
+  doc_id: 01-call-transcript
+  line: 9
+  quote: Only our approved product catalog and the fragrance guide.
+- id: F3
+  text: Roughly 1,800 stores would need access.
+  doc_id: 01-call-transcript
+  line: 10
+  quote: We have about 1,800 stores that would need access.
+- id: F4
+  text: Pilot target is early September ahead of fall holiday 2027.
+  doc_id: 01-call-transcript
+  line: 12
+  quote: so by early September.
+- id: F5
+  text: Assistant must never give medical advice and should point to the product label.
+  doc_id: 01-call-transcript
+  line: 14
+  quote: it must never give medical advice.
+- id: F6
+  text: 'Client softened the device constraint: personal phones allowed in pilot stores behind a login.'
+  doc_id: 02-call-transcript-followup
+  line: 8
+  quote: In pilot stores, yes, with login.
+- id: F7
+  text: Pilot is about 25 stores.
+  doc_id: 02-call-transcript-followup
+  line: 10
+  quote: Around 25, I think.
+- id: F8
+  text: Catalog is updated each season by merchandising.
+  doc_id: 02-call-transcript-followup
+  line: 13
+  quote: The catalog is updated each season by the merchandising team.
+gaps:
+- id: G1
+  text: Security approval status and requirements for personal-device use are unknown.
+- id: G2
+  text: Which handheld device models and OS are used, and their capabilities.
+- id: G3
+  text: Authentication system details are unconfirmed (existing associate sign-in is only a guess).
+- id: G4
+  text: Success metrics, budget and who the final decision maker is are not stated.
+- id: G5
+  text: Format and delivery mechanism of the catalog and fragrance guide data.
+contradictions:
+- id: C1
+  text: First call says handheld devices only with no personal phones, firm; the follow-up allows personal phones in pilot
+    stores with login.
+  doc_ids:
+  - 01-call-transcript
+  - 02-call-transcript-followup
+doc_requests:
+- id: R1
+  text: Approved product catalog and fragrance guide sample extracts, with format details
+- id: R2
+  text: Store IT security policy on personal devices and associate sign-in
+- id: R3
+  text: List of pilot stores and handheld device specifications
+expect:
+  min_options: 2

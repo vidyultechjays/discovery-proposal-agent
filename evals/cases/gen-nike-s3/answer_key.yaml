@@ -1,0 +1,59 @@
+company: Nike
+scenario: 'Very thin bundle: one short Slack-style message asking for ''AI for our product drops'', one concrete number, nothing
+  else.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Client wants to explore AI for product drops.
+  doc_id: 01-slack-message
+  line: 5
+  quote: We'd love to explore AI for our product drops.
+- id: F2
+  text: Leadership is asking what could be done with AI for drops.
+  doc_id: 01-slack-message
+  line: 5
+  quote: Leadership keeps asking what we could do there.
+- id: F3
+  text: The shape of the solution is undefined and the client is open to ideas.
+  doc_id: 01-slack-message
+  line: 6
+  quote: we're open to ideas
+- id: F4
+  text: Client wants a call this month.
+  doc_id: 01-slack-message
+  line: 7
+  quote: Can someone from your side get on a call this month?
+- id: F5
+  text: Client has no documents to share; the engagement is at an early stage.
+  doc_id: 01-slack-message
+  line: 15
+  quote: Not really, this is early.
+- id: F6
+  text: The last major drop had about 1.8 million people in the queue within the first 10 minutes.
+  doc_id: 02-slack-followup
+  line: 4
+  quote: our last major drop had about 1.8 million people in the queue within the first 10 minutes
+gaps:
+- id: G1
+  text: Which problem to solve (demand forecasting, bot/scalper defense, queue fairness, personalization, customer support,
+    etc.) and the success metrics.
+- id: G2
+  text: Budget, timeline and decision makers or sponsors beyond Marcus.
+- id: G3
+  text: Current tech stack, drop platform and vendors, and data available (SNKRS app, queue, order data).
+- id: G4
+  text: Which product drop was the 'last major drop', and whether the 1.8 million figure counts unique users, sessions, or
+    entries, and what outcome resulted (sell-through, outages, complaints).
+- id: G5
+  text: Constraints around privacy, security, compliance and brand approval.
+contradictions: []
+doc_requests:
+- id: R1
+  text: Post-mortem or traffic and queue metrics from the last major drop
+- id: R2
+  text: Current architecture overview of the drop and queue platform
+- id: R3
+  text: Any leadership brief or internal notes on what AI use cases have been suggested
+expect:
+  min_options: 2

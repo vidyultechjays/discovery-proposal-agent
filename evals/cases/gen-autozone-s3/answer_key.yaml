@@ -1,0 +1,62 @@
+company: AutoZone
+scenario: 'Long rambling meeting notes (25 lines, many tangents) with four concrete facts scattered across it: an AI agent
+  for parts-lookup questions from store staff.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The agent is meant to answer parts-lookup/fitment questions from store staff at the counter.
+  doc_id: 01-notes
+  line: 7
+  quote: an AI agent that answers parts-lookup questions from store staff
+- id: F2
+  text: Pilot initially planned for 25 stores in the Dallas district.
+  doc_id: 01-notes
+  line: 13
+  quote: the pilot should run in 25 stores in the Dallas district first
+- id: F3
+  text: The agent must read from the existing parts catalog system rather than copy the data.
+  doc_id: 01-notes
+  line: 14
+  quote: the agent must read from it, not copy it
+- id: F4
+  text: Pilot go-live target is end of March 2027.
+  doc_id: 01-notes
+  line: 17
+  quote: Priya wants the pilot live by the end of March 2027
+- id: F5
+  text: A holiday freeze from mid-November to early January blocks go-lives.
+  doc_id: 01-notes
+  line: 5
+  quote: which starts mid-November and ends in early January
+- id: F6
+  text: Client asked for a high-level estimate by the first week of December.
+  doc_id: 02-email
+  line: 13
+  quote: high-level estimate by the first week of December
+gaps:
+- id: G1
+  text: No numeric success target for reduction in district help line calls.
+- id: G2
+  text: Catalog vendor and contract renewal date are unknown, as is the API availability.
+- id: G3
+  text: Spanish language support and commercial account coverage are undecided.
+- id: G4
+  text: Device choice (tablet vs handheld) and integration with store systems is unresolved.
+- id: G5
+  text: Budget is not stated.
+contradictions:
+- id: C1
+  text: Meeting notes say the pilot covers 25 stores, but the follow-up email says 40 stores.
+  doc_ids:
+  - 01-notes
+  - 02-email
+doc_requests:
+- id: R1
+  text: Parts catalog system API documentation
+- id: R2
+  text: Last 3 months of district help line call volume and categories
+- id: R3
+  text: Catalog vendor contract terms
+expect:
+  min_options: 2

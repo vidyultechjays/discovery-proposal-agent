@@ -1,0 +1,72 @@
+company: Kroger
+scenario: 'Requirements document plus internal Techjays notes: forecasting fresh-produce waste with an AI agent; the internal
+  notes doubt one stated data source exists.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Pilot originally covers 40 stores in the Cincinnati division.
+  doc_id: 01-requirements
+  line: 9
+  quote: Pilot covers 40 stores in the Cincinnati division.
+- id: F2
+  text: Pilot categories are leafy greens, berries and bananas.
+  doc_id: 01-requirements
+  line: 10
+  quote: Pilot categories are leafy greens, berries and bananas.
+- id: F3
+  text: Forecast horizon is 7 days, refreshed each morning before 6 AM.
+  doc_id: 01-requirements
+  line: 11
+  quote: Forecast horizon is 7 days, refreshed every morning before 6 AM.
+- id: F4
+  text: Daily shrink records come from the StockView inventory system.
+  doc_id: 01-requirements
+  line: 14
+  quote: Daily shrink records come from the store inventory system, which we call StockView.
+- id: F5
+  text: Target is a 12 percent waste reduction within two quarters.
+  doc_id: 01-requirements
+  line: 20
+  quote: Reduce pilot-category waste by 12 percent within two quarters.
+- id: F6
+  text: Pilot budget is $180,000.
+  doc_id: 01-requirements
+  line: 24
+  quote: Budget for the pilot is $180,000.
+- id: F7
+  text: Target go-live is 2027-02-01.
+  doc_id: 01-requirements
+  line: 25
+  quote: Target go-live is 2027-02-01.
+- id: F8
+  text: Output must appear in the existing ordering dashboard.
+  doc_id: 01-requirements
+  line: 26
+  quote: Output must appear inside the existing ordering dashboard used by category managers.
+gaps:
+- id: G1
+  text: No named owner or access process for the data lake, StockView, or SupplierLink.
+- id: G2
+  text: Sensor vendor, installed stores and data format are unknown.
+- id: G3
+  text: No baseline waste figures or current forecasting method are given.
+- id: G4
+  text: Ordering dashboard technology and integration options are not described.
+- id: G5
+  text: Data privacy, security and approval requirements for the pilot are not stated.
+contradictions:
+- id: C1
+  text: The requirements say the pilot covers 40 stores, while the later email says leadership wants to start with 25 stores.
+  doc_ids:
+  - 01-requirements
+  - 03-email-scope-update
+doc_requests:
+- id: R1
+  text: A sample extract of the shelf-sensor data, or written confirmation of its source, vendor and owner.
+- id: R2
+  text: A sample StockView daily shrink export with field definitions.
+- id: R3
+  text: The list of pilot stores and current baseline waste figures by category.
+expect:
+  min_options: 2

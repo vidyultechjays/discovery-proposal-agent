@@ -48,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="folder of cases (repeatable; default: evals/examples and evals/cases)")
     ev.add_argument("--results", type=Path, default=Path("evals/results"), help="where to write the results JSON")
     ev.add_argument("--model", help="model to evaluate (default: MODEL from .env); the judge stays JUDGE_MODEL")
+    ev.add_argument("--split", choices=["all", "dev", "held-out"], default="all",
+                    help="dev: the cases we tune on; held-out: run once at the end (evals/split.py)")
+    ev.add_argument("--repeat", type=int, default=1, help="run every case N times to see the variance")
+    ev.add_argument("--weaken", action="store_true",
+                    help="weakened agent (no web research tools): a check that the evals can fail")
+    ev.add_argument("--label", default="", help="a word added to the results file name, e.g. baseline")
     args = parser.parse_args(argv)
     if args.command == "gen":
         return _gen(args)
@@ -165,20 +171,26 @@ def _gen(args) -> int:
 def _eval(args) -> int:
     import json
 
-    from evals.run import DEFAULT_DIRS, format_table, run_eval
+    import evals.run as R
 
     settings = load_settings()
     if args.model:
         settings = settings.model_copy(update={"model": args.model})
+    if args.weaken:
+        settings = R.weakened(settings)
+    if args.repeat < 1:
+        print("error: --repeat must be 1 or more", file=sys.stderr)
+        return 2
     try:
-        out = run_eval(args.cases or DEFAULT_DIRS, settings, results_dir=args.results)
+        out = R.run_eval(args.cases or R.DEFAULT_DIRS, settings, results_dir=args.results, split=args.split,
+                         repeat=args.repeat, label=args.label or ("weakened" if args.weaken else ""))
     except ModelUnavailable as e:
         print(f"error: {e}", file=sys.stderr)
         if getattr(e, "partial_results", None):
             print(f"partial results saved: {e.partial_results}", file=sys.stderr)
         return 2
     data = json.loads(out.read_text(encoding="utf-8"))
-    print(format_table(data))
+    print(R.format_table(data))
     print(out)
     s = data["summary"]
     return 0 if s["passed"] == s["cases"] else 1  # non-zero when any case fails, so scripts and CI can gate on it

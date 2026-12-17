@@ -1,0 +1,63 @@
+company: Tractor Supply
+scenario: 'Call transcript plus follow-up email: an agent for pet-and-animal product recommendations; the email corrects the
+  number of stores and the target launch quarter.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The agent recommends pet and animal products such as feed, flea treatments, bedding and fencing.
+  doc_id: 01-call-transcript
+  line: 6
+  quote: recommends pet and animal products, like feed, flea treatments, bedding and fencing supplies
+- id: F2
+  text: The agent should ask about species, age and weight first.
+  doc_id: 01-call-transcript
+  line: 7
+  quote: ask about species, age and weight first
+- id: F3
+  text: The catalog has roughly 38,000 pet and animal SKUs.
+  doc_id: 01-call-transcript
+  line: 12
+  quote: roughly 38,000 pet and animal SKUs
+- id: F4
+  text: Phase one budget is $320,000.
+  doc_id: 01-call-transcript
+  line: 13
+  quote: Budget is approved at $320,000 for the first phase.
+- id: F5
+  text: The agent must never give veterinary dosing advice.
+  doc_id: 01-call-transcript
+  line: 15
+  quote: the agent must never give veterinary dosing advice
+- id: F6
+  text: Corrected pilot size is 120 stores.
+  doc_id: 02-followup-email
+  line: 10
+  quote: The kiosk pilot will be in 120 stores, not 450.
+- id: F7
+  text: Corrected target launch is Q4 2026 due to PIM data cleanup.
+  doc_id: 02-followup-email
+  line: 11
+  quote: Our target launch is now Q4 2026, not Q3.
+gaps:
+- id: G1
+  text: No details on the PIM system vendor or how the agent will integrate with it.
+- id: G2
+  text: No success metrics or KPIs are defined.
+- id: G3
+  text: Kiosk hardware and who supplies it are not specified.
+- id: G4
+  text: Customer data, privacy and compliance requirements are not discussed.
+contradictions:
+- id: C1
+  text: The call says 450 pilot stores and a Q3 2026 launch; the email corrects these to 120 stores and Q4 2026.
+  doc_ids:
+  - 01-call-transcript
+  - 02-followup-email
+doc_requests:
+- id: R1
+  text: PIM data schema and a sample product catalog export
+- id: R2
+  text: Store operations list of the 120 pilot stores with kiosk readiness
+expect:
+  min_options: 2

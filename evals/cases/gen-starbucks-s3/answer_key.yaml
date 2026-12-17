@@ -1,0 +1,75 @@
+company: Starbucks
+scenario: Call transcript with two client speakers who disagree with each other about the pilot region; an AI assistant for
+  store-equipment repair tickets.
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The assistant is meant to help baristas and shift supervisors log repair tickets for espresso machines, grinders and
+    refrigeration.
+  doc_id: 01-call-transcript
+  line: 6
+  quote: log repair tickets for espresso machines, grinders and refrigeration
+- id: F2
+  text: About 30% of tickets currently arrive missing the model number or fault description.
+  doc_id: 01-call-transcript
+  line: 8
+  quote: about 30% come in missing the model number or the fault description
+- id: F3
+  text: Marcus initially favored the Pacific Northwest (120 stores) as the pilot region.
+  doc_id: 01-call-transcript
+  line: 10
+  quote: I'd start with the Pacific Northwest. We have 120 stores there
+- id: F4
+  text: Priya favors the Southeast because equipment is older and ticket volume is higher.
+  doc_id: 01-call-transcript
+  line: 11
+  quote: The Southeast is a better pilot because our equipment there is older
+- id: F5
+  text: Target is a pilot live by end of Q1 2027.
+  doc_id: 01-call-transcript
+  line: 16
+  quote: a pilot live by the end of Q1 2027
+- id: F6
+  text: ServiceNow is the ticketing system and integration is a must-have.
+  doc_id: 01-call-transcript
+  line: 19
+  quote: It's ServiceNow, and integration is a must-have for the pilot.
+- id: F7
+  text: The steering group meets November 5 to decide the pilot region.
+  doc_id: 02-followup-email
+  line: 7
+  quote: The steering group meets on November 5
+- id: F8
+  text: Pilot starts with espresso machines only; grinders later.
+  doc_id: 02-followup-email
+  line: 9
+  quote: espresso machines only, and add grinders later
+gaps:
+- id: G1
+  text: Budget amount and approval status are unknown.
+- id: G2
+  text: No success metrics or baseline targets (e.g., ticket completeness rate, resolution time) are defined.
+- id: G3
+  text: Who the technicians or vendors are and how fixes are validated is not stated.
+- id: G4
+  text: Data privacy, security and legal constraints on the ticket data are not described.
+- id: G5
+  text: Final pilot region decision and decision owner are unclear.
+contradictions:
+- id: C1
+  text: In the call Marcus wanted the Pacific Northwest as the pilot region and said the question was unsettled, while in
+    the email he says he now leans toward the Southeast. Also, the call scope includes espresso machines, grinders and refrigeration,
+    but the email limits the pilot to espresso machines only.
+  doc_ids:
+  - 01-call-transcript
+  - 02-followup-email
+doc_requests:
+- id: R1
+  text: Current ticket export (sample) from ServiceNow, including fields and volumes by region
+- id: R2
+  text: Steering group decision or minutes from the November 5 meeting
+- id: R3
+  text: Equipment inventory by region with models and age
+expect:
+  min_options: 2

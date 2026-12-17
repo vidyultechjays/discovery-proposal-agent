@@ -1,0 +1,12 @@
+01-transcript.md:
+  type: transcript
+  date: '2026-11-18'
+  author: Meera Iyer (Techjays)
+02-requirements.md:
+  type: requirements
+  date: '2026-11-20'
+  author: Alicia Gomez
+03-scan.pdf:
+  type: other
+04-blank.docx:
+  type: requirements

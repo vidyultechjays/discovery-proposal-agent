@@ -1,0 +1,8 @@
+01-email.md:
+  type: email
+  date: '2026-09-14'
+  author: Marcus Delgado
+02-requirements.md:
+  type: requirements
+  date: '2026-09-12'
+  author: Lila Okafor

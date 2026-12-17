@@ -1,0 +1,10 @@
+company: Gap
+scenario: Both uploaded documents are empty (a failed export).
+source: hand-written
+facts: []
+gaps: []
+contradictions: []
+doc_requests: []
+expect:
+  min_options: 0
+  bundle_error: true

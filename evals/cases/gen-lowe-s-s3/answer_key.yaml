@@ -1,0 +1,68 @@
+company: Lowe's
+scenario: 'Meeting notes ending with a short list of agreed next steps (owners and dates on single short lines): an AI assistant
+  for installation-scheduling calls.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Pilot goal is an AI assistant handling inbound installation-scheduling calls for appliances and flooring.
+  doc_id: 01-kickoff-notes
+  line: 5
+  quote: handles inbound installation-scheduling calls for appliances and flooring
+- id: F2
+  text: Average handle time is 9 minutes per call.
+  doc_id: 01-kickoff-notes
+  line: 8
+  quote: Average handle time is currently 9 minutes per call.
+- id: F3
+  text: Scheduling data lives in Install Hub, owned by Dana's team.
+  doc_id: 01-kickoff-notes
+  line: 9
+  quote: Scheduling data lives in the Install Hub system
+- id: F4
+  text: Calls involving damage claims must go to a human agent.
+  doc_id: 01-kickoff-notes
+  line: 12
+  quote: Any call involving a damage claim must go to a human agent.
+- id: F5
+  text: Pilot is voice only.
+  doc_id: 02-followup-notes
+  line: 12
+  quote: Voice only remains the plan for the pilot.
+- id: F6
+  text: Tom requested Spanish language support for the pilot.
+  doc_id: 02-followup-notes
+  line: 9
+  quote: Spanish language support was requested by Tom for the pilot.
+- id: F7
+  text: Leadership wants a go/no-go review before year end.
+  doc_id: 02-followup-notes
+  line: 10
+  quote: leadership wants a go/no-go review before the end of the year
+gaps:
+- id: G1
+  text: No numeric success metric or containment target was agreed.
+- id: G2
+  text: Pilot budget amount is not stated.
+- id: G3
+  text: Telephony platform and call recording/consent constraints are not described.
+- id: G4
+  text: Install Hub rate limits and API capabilities (reschedule, cancel) are unknown.
+- id: G5
+  text: Data privacy and customer identity verification requirements are not covered.
+contradictions:
+- id: C1
+  text: Weekly scheduling call volume is stated as about 1,800 in the kickoff notes but about 2,100 in the follow-up notes;
+    the pilot regions also expand from two to three (Greensboro added).
+  doc_ids:
+  - 01-kickoff-notes
+  - 02-followup-notes
+doc_requests:
+- id: R1
+  text: Install Hub API documentation including rate limits
+- id: R2
+  text: Sample call recordings or transcripts of scheduling calls
+- id: R3
+  text: Four weeks of call volume data by call type and region
+expect:
+  min_options: 2

@@ -1,0 +1,12 @@
+01-requirements.md:
+  type: requirements
+  date: '2026-09-14'
+  author: Marcus Delgado, Director of Fresh Merchandising Analytics, Kroger
+02-techjays-internal-notes.md:
+  type: internal_notes
+  date: '2026-09-22'
+  author: Priya Raman, Techjays Solutions Lead
+03-email-scope-update.md:
+  type: email
+  date: '2026-10-03'
+  author: Marcus Delgado, Director of Fresh Merchandising Analytics, Kroger

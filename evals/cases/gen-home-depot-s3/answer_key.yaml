@@ -1,0 +1,74 @@
+company: Home Depot
+scenario: Three documents (meeting notes, email, requirements) for an agent that drafts pro-customer quotes; the go-live date
+  is different in each of the three documents, and the latest one settles it.
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Initial target go-live was June 2, 2026 for a 12-store pilot.
+  doc_id: 01-notes
+  line: 10
+  quote: 'Target go-live: June 2, 2026 for a pilot at 12 stores.'
+- id: F2
+  text: The agent must never send quotes directly; a Pro Desk associate approves first.
+  doc_id: 01-notes
+  line: 8
+  quote: Agent must never send a quote to a customer directly
+- id: F3
+  text: Glenn proposed moving go-live to September 8, 2026 with a 6-store Atlanta pilot, tentatively.
+  doc_id: 02-email
+  line: 9
+  quote: I would like to move go-live to September 8, 2026.
+- id: F4
+  text: Agent must explain price tiers in plain language.
+  doc_id: 02-email
+  line: 11
+  quote: explains to the customer why a price tier applies
+- id: F5
+  text: Approved requirements set go-live at October 13, 2026, superseding earlier dates.
+  doc_id: 03-requirements
+  line: 4
+  quote: 'Go-live: October 13, 2026, pilot in 6 Atlanta-area stores.'
+- id: F6
+  text: Quotes must be drafted within 2 minutes of receiving the material list.
+  doc_id: 03-requirements
+  line: 9
+  quote: Quotes must be drafted within 2 minutes of receiving the material list.
+- id: F7
+  text: Quotes are valid for 30 days.
+  doc_id: 03-requirements
+  line: 10
+  quote: Quotes are valid for 30 days.
+- id: F8
+  text: Financing and credit applications are out of scope for v1.
+  doc_id: 03-requirements
+  line: 11
+  quote: 'Out of scope for v1: financing offers and credit applications.'
+gaps:
+- id: G1
+  text: How delivery fees for large orders are calculated or shown on quotes was left open and never resolved.
+- id: G2
+  text: No definition of the volume pricing tiers (thresholds, discounts, who maintains them).
+- id: G3
+  text: No reason given for the second move of go-live from September 8 to October 13.
+- id: G4
+  text: No details on how the agent receives material lists (format, channel, handwritten or photo inputs).
+- id: G5
+  text: No success metrics or criteria for expanding beyond the 6-store pilot.
+contradictions:
+- id: C1
+  text: 'Go-live date differs across documents: June 2, 2026 (12 stores) in the kickoff notes, September 8, 2026 (tentative)
+    in the email, and October 13, 2026 in the approved requirements, which state they supersede earlier dates and settle it.'
+  doc_ids:
+  - 01-notes
+  - 02-email
+  - 03-requirements
+doc_requests:
+- id: R1
+  text: Current volume pricing tier schedule and rules
+- id: R2
+  text: Catalog API documentation and sandbox access details
+- id: R3
+  text: Pro Desk associate training plan and schedule
+expect:
+  min_options: 2

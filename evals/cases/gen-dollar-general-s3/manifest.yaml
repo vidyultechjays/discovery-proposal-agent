@@ -1,0 +1,8 @@
+01-hallway-note.md:
+  type: internal_notes
+  date: '2026-11-04'
+  author: Marcus Fenwick
+02-followup-email.md:
+  type: email
+  date: '2026-11-06'
+  author: Marcus Fenwick

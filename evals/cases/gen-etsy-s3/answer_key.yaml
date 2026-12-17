@@ -1,0 +1,62 @@
+company: Etsy
+scenario: 'Meeting notes plus email: an agent for seller policy questions; the next steps are a single short line at the very
+  end of the email.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: About 1,800 policy-related tickets are handled per week.
+  doc_id: 01-meeting-notes
+  line: 10
+  quote: about 1,800 policy-related tickets per week
+- id: F2
+  text: Pilot audience is 40 agents on the English-language support team.
+  doc_id: 01-meeting-notes
+  line: 14
+  quote: Pilot audience is the 40 agents on the English-language support team.
+- id: F3
+  text: Every answer must cite the policy page it came from.
+  doc_id: 01-meeting-notes
+  line: 13
+  quote: Marcus wants every answer to cite the policy page it came from.
+- id: F4
+  text: Policy content lives in a help-center wiki and internal PDF guides.
+  doc_id: 01-meeting-notes
+  line: 12
+  quote: Policy content lives in a help-center wiki and a set of internal PDF guides.
+- id: F5
+  text: Seller-facing use is a possible phase two with no decision yet.
+  doc_id: 01-meeting-notes
+  line: 16
+  quote: Seller-facing use was described as a possible phase two, no decision yet.
+- id: F6
+  text: Dana is to share the policy PDFs and wiki export by 2026-11-19.
+  doc_id: 02-email
+  line: 20
+  quote: Dana to share the policy PDFs and wiki export by 2026-11-19.
+gaps:
+- id: G1
+  text: How the assistant would integrate with the ticketing tool is not discussed.
+- id: G2
+  text: How often policy pages are updated and who owns content freshness is unknown.
+- id: G3
+  text: Budget and success metrics for the pilot are not stated.
+- id: G4
+  text: Security, data privacy and hosting requirements are not mentioned.
+- id: G5
+  text: Languages beyond English and the volume of seller-facing use are unspecified.
+contradictions:
+- id: C1
+  text: The meeting notes give the pilot deadline as end of February 2027, but the email says end of March 2027.
+  doc_ids:
+  - 01-meeting-notes
+  - 02-email
+doc_requests:
+- id: R1
+  text: Export of the help-center wiki policy pages
+- id: R2
+  text: Internal PDF policy guides
+- id: R3
+  text: Current ticketing tool overview and sample anonymized policy tickets
+expect:
+  min_options: 2

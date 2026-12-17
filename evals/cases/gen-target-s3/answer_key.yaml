@@ -1,0 +1,50 @@
+company: Target
+scenario: Call transcript where most of the talk is off-topic rambling (holiday plans, office move, sports); buried in it
+  are three concrete requirements for an AI agent that answers store-team questions about planograms.
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The agent is meant to answer store-team questions about planograms so team members stop calling the help desk.
+  doc_id: 01-call-transcript
+  line: 13
+  quote: stop calling the help desk
+- id: F2
+  text: 'Requirement 1: responses must take under five seconds because team members ask from the aisle on a handheld.'
+  doc_id: 01-call-transcript
+  line: 14
+  quote: it must answer in under five seconds
+- id: F3
+  text: 'Requirement 2: the agent must only use the current approved planogram version, never old ones.'
+  doc_id: 01-call-transcript
+  line: 15
+  quote: only use the current approved planogram version
+- id: F4
+  text: 'Requirement 3: the agent should show shelf location as a picture or diagram, not only text.'
+  doc_id: 01-call-transcript
+  line: 17
+  quote: show the shelf location as a picture or diagram
+- id: F5
+  text: The pilot covers twelve stores in the Minneapolis area.
+  doc_id: 01-call-transcript
+  line: 18
+  quote: twelve pilot stores in the Minneapolis area
+gaps:
+- id: G1
+  text: Source system and format of planogram data and how approved versions are flagged
+- id: G2
+  text: Which handheld devices and app the agent must be integrated into
+- id: G3
+  text: Pilot timeline, budget and success metrics beyond the help desk call reduction
+- id: G4
+  text: Security, access and authentication requirements for store team members
+- id: G5
+  text: Baseline volume of help desk planogram calls
+contradictions: []
+doc_requests:
+- id: R1
+  text: Sample planogram files and the version/approval workflow documentation
+- id: R2
+  text: Help desk ticket data on planogram-related calls for the last six months
+expect:
+  min_options: 2

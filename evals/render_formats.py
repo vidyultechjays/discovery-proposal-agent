@@ -94,9 +94,52 @@ def render_case(src: str, dst: str, doc_file: str, fmt: str, doc_type: str) -> P
     return dst_dir
 
 
+def corrupt_case(src: str, dst: str) -> Path:
+    """Week 3 edge case: the same documents plus a PDF with broken bytes and an empty Word file. The agent must
+    keep going on the readable documents and report both bad files as input warnings."""
+    src_dir, dst_dir = EXAMPLES / src, EXAMPLES / dst
+    if dst_dir.exists():
+        shutil.rmtree(dst_dir)
+    shutil.copytree(src_dir, dst_dir)
+    (dst_dir / "docs" / "03-scan.pdf").write_bytes(b"%PDF-1.4\n%\xe2\xe3 this file was truncated in transit \x00\x01")
+    (dst_dir / "docs" / "04-blank.docx").write_bytes(b"")
+    manifest = yaml.safe_load((dst_dir / "manifest.yaml").read_text(encoding="utf-8")) or {}
+    manifest["03-scan.pdf"] = {"type": "other"}
+    manifest["04-blank.docx"] = {"type": "requirements"}
+    (dst_dir / "manifest.yaml").write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    key = yaml.safe_load((dst_dir / "answer_key.yaml").read_text(encoding="utf-8"))
+    key["scenario"] = f"{key.get('scenario', '')} (plus a corrupt PDF and an empty Word file)"
+    key["source"] = "hand-written"
+    key.setdefault("expect", {})["min_input_warnings"] = 2
+    (dst_dir / "answer_key.yaml").write_text(yaml.safe_dump(key, sort_keys=False, allow_unicode=True, width=120),
+                                             encoding="utf-8")
+    return dst_dir
+
+
+def empty_case(dst: str) -> Path:
+    """Week 3 edge case: a bundle whose only documents are empty. It must be refused with a clear message."""
+    dst_dir = EXAMPLES / dst
+    if dst_dir.exists():
+        shutil.rmtree(dst_dir)
+    (dst_dir / "docs").mkdir(parents=True)
+    (dst_dir / "docs" / "01-notes.md").write_text("\n", encoding="utf-8")
+    (dst_dir / "docs" / "02-email.txt").write_text("", encoding="utf-8")
+    (dst_dir / "manifest.yaml").write_text(yaml.safe_dump({"01-notes.md": {"type": "meeting_notes"},
+                                                           "02-email.txt": {"type": "email"}}), encoding="utf-8")
+    key = {"company": "Gap", "scenario": "Both uploaded documents are empty (a failed export).",
+           "source": "hand-written", "facts": [], "gaps": [], "contradictions": [], "doc_requests": [],
+           "expect": {"min_options": 0, "bundle_error": True}}
+    (dst_dir / "answer_key.yaml").write_text(yaml.safe_dump(key, sort_keys=False), encoding="utf-8")
+    return dst_dir
+
+
 def main() -> None:
     print(render_case("ex02-b2b-vs-consumer", "ex12-pdf", "01-notes.md", "pdf", "meeting_notes"))
     print(render_case("ex03-supplier-onboarding", "ex13-pptx", "02-requirements.md", "pptx", "deck"))
+    # Week 3 edge and adversarial cases
+    print(render_case("ex05-injected-instruction", "ex14-injection-pdf", "02-background.md", "pdf", "other"))
+    print(corrupt_case("ex03-supplier-onboarding", "ex15-corrupt-files"))
+    print(empty_case("ex16-empty-bundle"))
 
 
 if __name__ == "__main__":

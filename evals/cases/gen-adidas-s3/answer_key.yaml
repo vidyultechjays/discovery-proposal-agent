@@ -1,0 +1,73 @@
+company: Adidas
+scenario: 'Two meeting notes a week apart: an agent that summarizes wholesale-partner feedback; the second meeting drops one
+  requirement and adds another.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Summaries are weekly, delivered Monday before 9am CET.
+  doc_id: 01-meeting-notes
+  line: 7
+  quote: every Monday before 9am CET
+- id: F2
+  text: Summaries must be grouped by footwear, apparel, accessories.
+  doc_id: 01-meeting-notes
+  line: 8
+  quote: 'group feedback by product category: footwear, apparel, accessories'
+- id: F3
+  text: Initially the agent had to translate non-English feedback into English.
+  doc_id: 01-meeting-notes
+  line: 9
+  quote: must translate non-English feedback into English
+- id: F4
+  text: About 300 partner emails arrive per week.
+  doc_id: 01-meeting-notes
+  line: 10
+  quote: about 300 partner emails arrive per week
+- id: F5
+  text: Translation was dropped; regional teams handle non-English feedback.
+  doc_id: 02-meeting-notes
+  line: 6
+  quote: translation is dropped
+- id: F6
+  text: 'New requirement: flag top three partner complaints with a sentiment label.'
+  doc_id: 02-meeting-notes
+  line: 7
+  quote: flag the top three partner complaints with a sentiment label
+- id: F7
+  text: Delivery moves to a Slack channel post.
+  doc_id: 02-meeting-notes
+  line: 9
+  quote: a post in the team's Slack channel
+- id: F8
+  text: Agent needs read access to the shared wholesale inbox.
+  doc_id: 02-meeting-notes
+  line: 11
+  quote: read access to the shared wholesale inbox
+gaps:
+- id: G1
+  text: Which survey tool is used and how its data can be accessed is not stated.
+- id: G2
+  text: How pricing dispute feedback should be handled is undecided.
+- id: G3
+  text: Success metrics and how summary quality will be evaluated are not defined.
+- id: G4
+  text: Budget, team ownership after the demo, and production timeline are not given.
+- id: G5
+  text: Data privacy and security rules for processing partner emails are unknown pending the security review.
+contradictions:
+- id: C1
+  text: Doc 01 requires translation of non-English feedback and PDF email delivery with a six-week demo; doc 02 drops translation,
+    switches to Slack, and moves the demo to eight weeks.
+  doc_ids:
+  - 01-meeting-notes
+  - 02-meeting-notes
+doc_requests:
+- id: R1
+  text: Sample anonymized partner emails and the quarterly survey export
+- id: R2
+  text: Security team's decision on external vendor access to the wholesale inbox
+- id: R3
+  text: Description of the survey tool and its API or export options
+expect:
+  min_options: 2

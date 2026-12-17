@@ -1,0 +1,68 @@
+company: Williams-Sonoma
+scenario: 'Email thread (three emails, one document each): an agent that writes product-care answers for customer service;
+  the budget owner changes in the last email.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: Renata initially stated she is the budget owner and approved up to $180,000 for phase one.
+  doc_id: 01-email-kickoff
+  line: 15
+  quote: I am the budget owner for this project and have approved up to $180,000 for phase one.
+- id: F2
+  text: Goal is a 20 percent cut in average handle time on care questions.
+  doc_id: 01-email-kickoff
+  line: 13
+  quote: cut average handle time on care questions by 20 percent
+- id: F3
+  text: Pilot planned with 25 reps in the chat channel.
+  doc_id: 01-email-kickoff
+  line: 14
+  quote: We plan to pilot with a team of 25 reps in the chat channel first.
+- id: F4
+  text: About 40 percent of articles were last reviewed over two years ago.
+  doc_id: 02-email-followup
+  line: 10
+  quote: About 40 percent of articles were last reviewed more than two years ago.
+- id: F5
+  text: Every answer must cite its source article.
+  doc_id: 02-email-followup
+  line: 12
+  quote: I would like every answer to cite the source article so reps can verify it.
+- id: F6
+  text: Agent must not advise on warranty claims or refunds.
+  doc_id: 02-email-followup
+  line: 13
+  quote: The agent must not give advice on warranty claims or refunds
+- id: F7
+  text: Daniel Brooks becomes budget owner on May 1.
+  doc_id: 03-email-budget-change
+  line: 10
+  quote: Starting May 1, Daniel Brooks, VP of Customer Experience, will be the budget owner.
+gaps:
+- id: G1
+  text: Which knowledge base platform and chat tooling the agent must integrate with is not stated.
+- id: G2
+  text: Whether Daniel Brooks will honor the $180,000 approval is unknown.
+- id: G3
+  text: No baseline handle time figure or how it is measured.
+- id: G4
+  text: Security, data privacy and approval requirements are not mentioned.
+- id: G5
+  text: Whether the email channel is in scope is undecided.
+contradictions:
+- id: C1
+  text: Renata states she is the budget owner with $180,000 approved, but the later email says Daniel Brooks will be budget
+    owner from May 1 and wants to review scope before commitments, undermining the approval and the September date.
+  doc_ids:
+  - 01-email-kickoff
+  - 03-email-budget-change
+doc_requests:
+- id: R1
+  text: Export or inventory of the three knowledge bases with review dates
+- id: R2
+  text: Current baseline handle time report for care questions
+- id: R3
+  text: Written confirmation of budget and timeline from Daniel Brooks
+expect:
+  min_options: 2

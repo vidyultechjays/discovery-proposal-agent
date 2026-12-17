@@ -1,0 +1,68 @@
+company: Gap
+scenario: 'Deck outline plus meeting notes: an assistant for store managers'' staffing questions; the deck lists four markets,
+  the notes say only two are in the pilot.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: 'The deck lists four pilot markets: Chicago, Atlanta, Dallas, and Seattle.'
+  doc_id: 01-deck-outline
+  line: 6
+  quote: Chicago, Atlanta, Dallas, and Seattle
+- id: F2
+  text: The success metric is a 30 percent cut in manager time spent on staffing questions.
+  doc_id: 01-deck-outline
+  line: 10
+  quote: Cut manager time on staffing questions by 30 percent
+- id: F3
+  text: The deck proposes web chat on the manager back-office tablet as the channel.
+  doc_id: 01-deck-outline
+  line: 9
+  quote: Web chat on the manager tablet in the back office
+- id: F4
+  text: The pilot is planned to start in November 2026 with a review in February 2027.
+  doc_id: 01-deck-outline
+  line: 11
+  quote: Pilot start in November 2026, review in February 2027
+- id: F5
+  text: The notes say the pilot covers only Atlanta and Dallas.
+  doc_id: 02-meeting-notes
+  line: 5
+  quote: 'Pilot is only two markets for now: Atlanta and Dallas.'
+- id: F6
+  text: The assistant must not answer overtime questions without HR sign-off.
+  doc_id: 02-meeting-notes
+  line: 8
+  quote: the assistant must not give answers on overtime rules without HR sign-off
+- id: F7
+  text: Answers should cite the handbook section they came from.
+  doc_id: 02-meeting-notes
+  line: 9
+  quote: Marisol wants answers to cite the handbook section
+gaps:
+- id: G1
+  text: Who owns and maintains the staffing policy handbook during the pilot is unresolved.
+- id: G2
+  text: No budget or contract terms for the Techjays engagement are stated.
+- id: G3
+  text: The scheduling system vendor and how exports or integrations work are not named.
+- id: G4
+  text: No definition of how the 30 percent time saving will be baselined or measured.
+- id: G5
+  text: Whether the tablet web chat is approved by IT is unconfirmed.
+contradictions:
+- id: C1
+  text: The deck lists four pilot markets (Chicago, Atlanta, Dallas, Seattle) and about 60 stores, while the meeting notes
+    say the pilot is only Atlanta and Dallas with about 25 stores.
+  doc_ids:
+  - 01-deck-outline
+  - 02-meeting-notes
+doc_requests:
+- id: R1
+  text: Current staffing policy handbook
+- id: R2
+  text: Sample scheduling system exports
+- id: R3
+  text: Revised deck reflecting the two-market pilot scope
+expect:
+  min_options: 2

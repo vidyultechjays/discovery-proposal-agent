@@ -1,0 +1,68 @@
+company: Costco
+scenario: 'Meeting notes plus a follow-up email: an agent that answers member questions about returns; the email reverses
+  whether the agent may issue refunds itself.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The agent will look up orders by membership number and item number.
+  doc_id: 01-meeting-notes
+  line: 11
+  quote: Agent will look up an order by membership number and item number.
+- id: F2
+  text: Initially the agent could refund items under $150 with a valid receipt.
+  doc_id: 01-meeting-notes
+  line: 12
+  quote: Agent may issue refunds itself for items under $150 with a valid receipt on file.
+- id: F3
+  text: Pilot is limited to warehouse-pickup and online-order channels.
+  doc_id: 01-meeting-notes
+  line: 16
+  quote: Dana wants the pilot limited to the warehouse-pickup and online-order channels.
+- id: F4
+  text: Return policy text lives in an internal wiki that changes a few times a year.
+  doc_id: 01-meeting-notes
+  line: 17
+  quote: policy text lives in an internal wiki and changes a few times a year.
+- id: F5
+  text: Success target is fewer than 20% of chats escalating to a human.
+  doc_id: 01-meeting-notes
+  line: 19
+  quote: fewer than 20% of chats escalate to a human.
+- id: F6
+  text: Go-live target is 2027-01-25.
+  doc_id: 01-meeting-notes
+  line: 18
+  quote: 'Pilot target: go live by 2027-01-25.'
+- id: F7
+  text: The agent must only open refund requests for a representative to approve.
+  doc_id: 02-followup-email
+  line: 11
+  quote: open a refund request for a member services representative to approve.
+gaps:
+- id: G1
+  text: Which system of record holds orders and receipts, and how the agent would access it (API, auth) is not stated.
+- id: G2
+  text: The finance approval steps and the refund-request workflow or queue are not defined yet.
+- id: G3
+  text: Expected chat volume and the staffing of representatives who will approve requests are not given.
+- id: G4
+  text: Escalation handoff mechanism and hours of human coverage are not described.
+- id: G5
+  text: Whether the agent is member-authenticated and how identity is verified is not specified.
+contradictions:
+- id: C1
+  text: Meeting notes allow the agent to issue refunds itself under $150; the follow-up email says the agent may not issue
+    refunds at any amount.
+  doc_ids:
+  - 01-meeting-notes
+  - 02-followup-email
+doc_requests:
+- id: R1
+  text: Wiki export of the return policy
+- id: R2
+  text: Finance team's refund approval steps
+- id: R3
+  text: API or system documentation for order and receipt lookup
+expect:
+  min_options: 2

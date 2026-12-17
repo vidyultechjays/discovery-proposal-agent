@@ -1,0 +1,52 @@
+company: Dollar General
+scenario: 'Thin internal Techjays note after a hallway chat: an agent for store-delivery exceptions; two facts, the rest is
+  guesswork the agent must not treat as known.'
+source: generated
+seed: 3
+facts:
+- id: F1
+  text: The client wants an agent for store-delivery exceptions.
+  doc_id: 01-hallway-note
+  line: 5
+  quote: They want an agent that helps with store-delivery exceptions.
+- id: F2
+  text: Store managers currently report missed or short deliveries by phone and email.
+  doc_id: 01-hallway-note
+  line: 6
+  quote: Store managers currently report missed or short deliveries by phone and email.
+- id: F3
+  text: The client contact is Priya Raman in supply chain ops.
+  doc_id: 01-hallway-note
+  line: 2
+  quote: Priya Raman (DG, supply chain ops)
+- id: F4
+  text: Techjays asked for a 30-minute discovery call.
+  doc_id: 02-followup-email
+  line: 12
+  quote: Could we find 30 minutes next week?
+- id: F5
+  text: No reply from the client had been received as of 2026-11-13.
+  doc_id: 02-followup-email
+  line: 17
+  quote: No reply received as of 2026-11-13.
+gaps:
+- id: G1
+  text: Definition and types of delivery exceptions in scope
+- id: G2
+  text: Systems involved (WMS, TMS, ticketing) and data access
+- id: G3
+  text: Volume of exceptions and current handling process and owners
+- id: G4
+  text: Budget, timeline, pilot scope, and success metrics
+- id: G5
+  text: Whether the agent should take actions (e.g. carrier claims) or only advise
+contradictions: []
+doc_requests:
+- id: R1
+  text: Current exception-handling process or SOP for store delivery issues
+- id: R2
+  text: Sample anonymized exception reports (phone logs or emails) with volumes
+- id: R3
+  text: Architecture or system list for the warehouse and transportation systems involved
+expect:
+  min_options: 2
