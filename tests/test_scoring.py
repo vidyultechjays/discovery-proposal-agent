@@ -5,7 +5,7 @@ import pytest
 
 from discovery.documents import load_bundle
 from discovery.llm import ChatResult, FakeLLM
-from discovery.schemas import Brief, Citation, KnownItem, Option, UnknownItem
+from discovery.schemas import Brief, Citation, Finding, KnownItem, Option, UnknownItem
 from evals.scoring import score_case
 
 DOC = "\n".join(["# Notes", "Date: 2026-11-01", "", "- We run 120 stores across Ohio.", "- Launch by March 2027.",
@@ -31,12 +31,14 @@ def known(i, line, quote, cited=True):
 
 
 def options(n=2, text="Build a pilot"):
-    return [Option(id=f"O{i}", title=text, summary=text, tradeoffs=[], based_on=[]) for i in range(1, n + 1)]
+    return [Option(id=f"O{i}", title=text, summary=text, tradeoffs=[], based_on=["L1"]) for i in range(1, n + 1)]
 
 
 def brief(known_items, opts=None):
     return Brief(bundle="b", known=known_items, options=options() if opts is None else opts,
-                 unknown=[UnknownItem(id="U1", kind="gap", text="What is the budget?")])
+                 unknown=[UnknownItem(id="U1", kind="gap", text="What is the budget?")],
+                 findings=[Finding(id="L1", text="Ohio grocers are piloting self-checkout",
+                                   url="https://example.com/ohio")])
 
 
 def judge(answers):

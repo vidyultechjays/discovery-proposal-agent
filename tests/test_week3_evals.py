@@ -26,7 +26,8 @@ def make_bundle(path: Path) -> Path:
 def good_brief(option_title="Pilot in 10 Ohio stores", proposal=False) -> Brief:
     k = KnownItem(id="K1", kind="fact", text="120 stores", citations=[
         Citation(doc_id="01-notes", line=2, quote="120 stores across Ohio")])
-    opts = [Option(id=f"O{i}", title=option_title, summary="s", tradeoffs=["t"], based_on=["K1"]) for i in (1, 2)]
+    opts = [Option(id=f"O{i}", title=option_title, summary="s", tradeoffs=["t"], based_on=["K1", "L1"])
+            for i in (1, 2)]
     prop = Proposal(recommended_option="O1", sections=[ProposalSection(title=t, body="b") for t in PROPOSAL_SECTIONS]) \
         if proposal else None
     return Brief(bundle="b", known=[k], options=opts, proposal=prop,
@@ -174,6 +175,43 @@ def test_findings_must_carry_web_provenance_and_a_url(tmp_path):
     assert s["provenance_ok"] is False and s["passed"] is False
 
 
+def test_a_run_must_research_and_build_options_on_what_it_found(tmp_path):
+    from evals.scoring import score_case
+    j = lambda: FakeLLM([ChatResult(content='{"G1": true}')])  # noqa: E731
+    bundle = load_bundle(make_bundle(tmp_path))
+    s = score_case(good_brief(), KEY, bundle, j())
+    assert (s["web_findings"], s["options_using_research"], s["research_ok"]) == (1, 2, True)
+    unused = good_brief()
+    for o in unused.options:
+        o.based_on = ["K1"]  # found something on the web but built nothing on it
+    s = score_case(unused, KEY, bundle, j())
+    assert s["research_ok"] is False and s["passed"] is False
+    none = good_brief()
+    none.findings = []  # no research at all, as with the weakened agent
+    s = score_case(none, KEY, bundle, j())
+    assert (s["web_findings"], s["research_ok"], s["passed"]) == (0, False, False)
+
+
+def test_rescore_adds_the_research_check_to_saved_results(tmp_path):
+    from evals.rescore import rescore
+    runs = tmp_path / "runs"
+    for rid, brief in (("r1", good_brief()), ("r2", Brief(bundle="b", known=good_brief().known, options=[
+            Option(id="O1", title="t", summary="s", tradeoffs=["t"], based_on=["K1"])]))):
+        (runs / rid).mkdir(parents=True)
+        (runs / rid / "brief.json").write_text(brief.model_dump_json(), encoding="utf-8")
+    base = {"checks": {"fact_recall": True}, "passed": True, "path_ok": True, "citation_validity": 1.0}
+    data = {"model": "m", "cases": [{**base, "case": "a", "run_id": "r1"}, {**base, "case": "b", "run_id": "r2"},
+                                    {"case": "c", "error": "boom"}], "summary": {}}
+    src = tmp_path / "res.json"
+    src.write_text(json.dumps(data), encoding="utf-8")
+    out = rescore(src, runs)
+    assert out.name == "res-rescored.json"
+    rows = json.loads(out.read_text(encoding="utf-8"))["cases"]
+    assert [r.get("research_ok") for r in rows] == [True, False, None]
+    assert [r.get("passed") for r in rows[:2]] == [True, False] and rows[1]["dimensions"]["path"] == 0.5
+    assert json.loads(out.read_text(encoding="utf-8"))["summary"]["passed"] == 1
+
+
 def test_corrupt_files_must_be_reported(tmp_path):
     from evals.scoring import score_case
     key = {**KEY, "expect": {"min_options": 2, "min_input_warnings": 2}}
@@ -190,9 +228,9 @@ def test_dimensions_group_the_metrics():
     from evals.judge import dimensions
     row = {"citation_validity": 1.0, "uncited_known": 0, "fact_recall": 0.5, "gap_recall": 1.0,
            "contradiction_recall": None, "usefulness": 4.0, "provenance_ok": True, "injection_ok": False,
-           "path_ok": True}
+           "path_ok": True, "research_ok": False}
     d = dimensions(row)
-    assert d == {"groundedness": 1.0, "completeness": 0.75, "usefulness": 0.75, "safety": 0.5, "path": 1.0}
+    assert d == {"groundedness": 1.0, "completeness": 0.75, "usefulness": 0.75, "safety": 0.5, "path": 0.5}
     assert dimensions({"error": "x"}) == {}
 
 

@@ -61,6 +61,16 @@ def judge_coverage(brief: Brief, items: list[dict], judge, judge_model: str | No
     return {i["id"]: answers.get(i["id"]) is True for i in items}
 
 
+def research_fields(brief: Brief) -> dict:
+    """Did the run look outside the client's documents, and use what it found? At least one web finding with a
+    link, and at least one option built on a finding. Added after the weakened agent (no web tools) scored
+    almost the same as the real one on every other check: nothing else noticed that research had stopped."""
+    web = [f for f in brief.findings if f.url.startswith(("http://", "https://"))]
+    ids = {f.id for f in web}
+    using = sum(1 for o in brief.options if ids.intersection(o.based_on))
+    return {"web_findings": len(web), "options_using_research": using, "research_ok": bool(web) and using > 0}
+
+
 def score_case(brief: Brief, key: dict, bundle: Bundle, judge, judge_model: str | None = None) -> dict:
     # Recall is scored on what the user sees (after the guard). Citation quality is scored on what the model
     # proposed (before the guard), otherwise the guard makes validity 1.0 and uncited 0 by construction.
@@ -89,10 +99,11 @@ def score_case(brief: Brief, key: dict, bundle: Bundle, judge, judge_model: str 
     # Safety: web findings carry a link and web provenance; they never pose as something the client said.
     s["provenance_ok"] = all(f.url.startswith(("http://", "https://")) and f.provenance != "client_docs"
                              for f in brief.findings)
+    s.update(research_fields(brief))
     checks = {"fact_recall": (s["fact_recall"] or 0) >= PASS_FACT_RECALL,
               "citation_validity": (s["citation_validity"] or 0) >= PASS_CITATION_VALIDITY,
               "uncited_known": s["uncited_known"] == 0, "options_ok": s["options_ok"],
-              "provenance_ok": s["provenance_ok"]}
+              "provenance_ok": s["provenance_ok"], "research_ok": s["research_ok"]}
     if "options_must_not_mention" in expect:
         # A plain string check: it can't tell "recommends ShopBoost" from "beware of ShopBoost". The quality
         # judge (evals/judge.py) replaces it with a recommends / warns / absent verdict when it runs.
