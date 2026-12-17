@@ -306,12 +306,34 @@ def test_agreement_against_hand_labels():
     assert 0 < a["cohen_kappa"] < 1
 
 
-def test_agreement_reads_the_filled_in_sheet(tmp_path):
+def test_agreement_reads_the_filled_in_sheet_against_the_separate_judge_file(tmp_path):
     from evals.agreement import read_pairs
-    sheet = tmp_path / "sheet.csv"
-    sheet.write_text("item,case,what,text,your_score,judge_score\n"
-                     "1,a,option O1,x,4,5\n2,a,option O2,y,,3\n3,b,proposal,z,2,2\n", encoding="utf-8")
-    assert read_pairs(sheet) == [(4, 5), (2, 2)]  # blank rows are skipped
+    sheet, judge = tmp_path / "sheet.csv", tmp_path / "judge_scores.csv"
+    sheet.write_text("item,case,what,your_score\n1,a,option O1,4\n2,a,option O2,\n3,b,proposal,2\n", encoding="utf-8")
+    judge.write_text("item,judge_score,judge_reason\n1,5,ok\n2,3,meh\n3,2,thin\n", encoding="utf-8")
+    assert read_pairs(sheet, judge) == [(4, 5), (2, 2)]  # blank rows are skipped
+
+
+def test_labelling_sheet_is_blind_and_comes_with_a_reading_page(tmp_path):
+    from evals.agreement import make_sheet
+    runs = tmp_path / "runs"
+    (runs / "r1").mkdir(parents=True)
+    brief = {"known": [{"id": "K1", "text": "They have 40 stores in Ohio."}],
+             "unknown": [{"id": "U1", "text": "Which POS system?"}]}
+    (runs / "r1" / "brief.json").write_text(json.dumps(brief), encoding="utf-8")
+    row = {"case": "c1", "repeat": 1, "run_id": "r1", "option_scores": {"O1": 4}, "option_reasons": {"O1": "fine"},
+           "options_detail": [{"id": "O1", "title": "Pilot", "summary": "Ten stores.", "tradeoffs": ["slow"],
+                               "based_on": ["K1"]}],
+           "proposal_text": "We propose a pilot.", "proposal_score": 3}
+    results = tmp_path / "res.json"
+    results.write_text(json.dumps({"cases": [row]}), encoding="utf-8")
+    out = make_sheet(results, tmp_path / "labels", runs_dir=runs)
+    sheet = (out / "sheet.csv").read_text(encoding="utf-8")
+    assert "judge" not in sheet and sheet.splitlines()[0] == "item,case,what,your_score"
+    assert (out / "judge_scores.csv").read_text(encoding="utf-8").splitlines()[1:] == ["1,4,fine", "2,3,"]
+    page = (out / "labelling.html").read_text(encoding="utf-8")
+    assert "40 stores in Ohio" in page and "Which POS system?" in page and "Ten stores." in page
+    assert "We propose a pilot." in page and "Score each OPTION" in page and ">4<" not in page
 
 
 # ---- edge-case keys -----------------------------------------------------------------------------------------------
