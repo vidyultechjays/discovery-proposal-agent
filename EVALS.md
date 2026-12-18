@@ -14,7 +14,7 @@ Everything here runs with `uv run python -m discovery eval` (see [README: Run th
 | Options scored 3 or lower | 25% | 14% | 14% |
 | Cost per run (median) | $0.20 | $0.19 | $0.19 |
 
-Weakened-agent check (Haiku with every web tool off): 2/38 pass, against 36/38 for normal Haiku, so the evals notice a broken agent. No human labels were collected: judge agreement is measured against a second AI grader (see [Known gaps](#known-gaps)).
+Weakened-agent check (Haiku with every web tool off): 2/38 pass, against 36/38 for normal Haiku, so the evals notice a broken agent. The judge was checked against my hand labels on 72 items: option scores agree within one point 85% of the time (kappa 0.32), but the judge reads about 0.6 higher than me, so its scores are used to compare runs, not as absolute quality (see [Judge agreement](#judge-agreement)).
 
 ## What is measured, and why
 
@@ -39,19 +39,30 @@ A run **passes** when every code check holds: fact recall ≥ 0.7, citation vali
 
 ## Judge agreement
 
-The judge (`claude/sonnet`) was checked on 72 items (54 options, 18 proposals, from 18 random dev cases). **These are not human labels.** A labelling page was built for hand labels (`evals/labels/labelling.html`), but no human labels were collected this week. The second grader was a separate Claude agent that read only the labelling page and never saw the judge's scores (`evals/labels/claude_scores.csv`). Both graders are AI from the same model family, so they likely share blind spots: **treat this as an upper bound on how well the judge would match a person.**
+**Hand labels:** I scored 72 items myself (54 options and 18 proposals, from 18 random dev cases; Haiku runs) on a blind labelling page that never shows the judge's scores (`evals/labels/labelling.html`, built by `python -m evals.agreement sheet`). My scores are in `evals/labels/sheet.csv`. The judge (`claude/sonnet`, fixed throughout) scored the same items. As a second check, a separate Claude agent also scored them blind (`evals/labels/claude_scores.csv`).
 
-| Judge vs blind second grader | Items | Same score | Within 1 | Good (4–5) vs not | Cohen's kappa |
+Reproduce any row: `uv run python -m evals.agreement score evals/labels/sheet.csv evals/labels/<judge file>.csv`.
+
+| Judge vs my hand labels | Items | Same score | Within 1 | Good (4–5) vs not | Cohen's kappa |
 |---|---|---|---|---|---|
-| Options, first rubric | 54 | 63% | 100% | 80% | 0.56 |
-| Proposals, first rubric | 18 | 28% | 94% | 61% | **0.11** |
-| Options, after the rubric change | 54 | 67% | 98% | 83% | 0.63 |
-| Proposals, after the rubric change | 18 | 39% | 89% | 67% | **0.29** |
-| **All, after the rubric change** | 72 | 60% | 96% | 79% | **0.53** |
+| Options, rubric v1 (`judge_scores.csv`) | 54 | 52% | 87% | 65% | 0.36 |
+| Options, **rubric v2, kept** (`judge_scores_v2.csv`) | 54 | 52% | 85% | 61% | **0.32** |
+| Options, rubric v3, hard caps (`judge_scores_v3.csv`) | 54 | 33% | 100% | 69% | 0.23 |
+| Options, rubric v4, softer caps (`judge_scores_v4.csv`) | 54 | 33% | 98% | 61% | 0.07 |
+| Proposals, rubric v1 | 18 | 39% | 78% | 50% | −0.03 |
+| Proposals, **rubric v2, kept** | 18 | 39% | 83% | 56% | **0.10** |
 
-- **The one rubric change:** the first rubric defined proposal scores 5, 3 and 1 only. Adding 4 ("act on it after small edits") and 2 ("needs major rework") raised proposal kappa from 0.11 to 0.29.
-- The options rubric didn't change, yet option kappa moved 0.56 → 0.63 on re-judging: that is the judge's own run-to-run noise.
-- **Conclusion:** option scores are usable for comparing runs; proposal scores are reported but not used to claim improvement. The judge scores proposals about 0.6 lower than the second grader.
+**The rubric changes, in order:**
+- **v1 → v2 (`edfb272`):** the proposal scale defined only 5, 3 and 1; v2 defines all five. Proposal kappa against me went −0.03 → 0.10; options unchanged (their wording didn't change; 0.36 → 0.32 is judge noise).
+- **v3:** my labels showed the judge is **more lenient than me on options** (mean 3.85 against my 3.26). In 23 of 54 options it scored higher than me, and in most of those its own reason names the weakness ("no concrete first step", "ignores the launch-language requirement") yet it still gives 4 or 5, where I give 3 (one problem) or 2 (two). v3 made that a hard cap. It **overcorrected**: the judge became stricter than me (mean 2.89) and exact agreement fell to 33%.
+- **v4:** softened the caps (a first step without an owner or duration, or a clearly stated assumption, is only a small weakness). Worse again (kappa 0.07).
+- **Decision: keep v2**, the rubric every reported run was judged with. v3 and v4 were tried on these 72 items only and reverted; their scores are kept as evidence. Changing wording moved the judge's level up and down but did not make it follow my judgement item by item.
+
+**How much to trust the judge, then:**
+- **Option scores: usable for comparing runs, not as absolute quality.** 85% of option scores are within one point of mine, but the judge reads about 0.6 higher. A difference between two runs judged with the same rubric means something; "4.04 out of 5" does not mean my 4.
+- **Proposal scores are not trustworthy** (kappa 0.10 on 18 items). They are reported, not used for any claim.
+- **The judge never decides pass or fail**; code checks do.
+- For comparison, the AI second grader agrees with me more closely than the judge does (options: 67% same score, kappa 0.51) and agrees with the judge at kappa 0.63 (`score evals/labels/claude_scores.csv evals/labels/judge_scores_v2.csv`). AI graders agree with each other more than with a person, which is why the hand labels matter.
 
 ## Baseline (dev set, Sonnet, 3 runs per case)
 
@@ -186,8 +197,8 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 
 ## Known gaps
 
-- **No human labels.** Judge agreement is measured against a second AI grader (blind to the judge's scores), not a person. The labelling page (`evals/labels/labelling.html`) is ready; `sheet.csv` is still blank. AI-vs-AI agreement can hide a blind spot both models share.
-- **The proposal judge is unreliable.** Even after the rubric change, agreement on proposal scores is only kappa 0.29 (39% exact), and the judge scores proposals about 0.6 lower than the second grader. Proposal scores are reported but not used in the pass rule.
+- **Judge agreement with my labels is moderate, and the rubric couldn't fix it.** Options: kappa 0.32, 52% same score, 85% within one; the judge is about 0.6 more lenient. Two stricter rubrics (v3, v4) made agreement worse and were reverted. One labeller (me) on 72 items from 18 cases; a second person would show how much of the gap is my own consistency.
+- **The proposal judge is unreliable.** Against my labels, proposal agreement is kappa 0.10 (39% same score, 83% within one) even after the rubric change. Proposal scores are reported but not used for any claim or in the pass rule.
 - **Judge noise between runs.** The same output can get a different 1–5 score on another run; a usefulness change below about 0.1 on the 1–5 scale is inside that noise.
 - **The agent doesn't know today's date.** The second grader flagged proposed dates as "in the past". They were in the future relative to the client documents, but nothing tells the agent the real date, so a timeline can be wrong for documents that are old.
 - **Generated cases don't all match their brief.** The Nike "thin" case came out with 2 documents and 6 facts, the Macy's "vague" case with 7 facts, and one Starbucks contradiction item combines two changes. Each still tests something, but not exactly the label it carries.

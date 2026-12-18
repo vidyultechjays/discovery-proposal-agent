@@ -1,6 +1,6 @@
 """Re-run only the quality judge (current rubric) on the 18 cases in the labelling sheet; writes evals/labels/judge_scores_v2.csv.
 
-    uv run python -m evals.rejudge evals/results/20261217-144718-claude-haiku-haiku-rescored.json
+    uv run python -m evals.rejudge evals/results/20261217-144718-claude-haiku-haiku-rescored.json [out.csv]
 
 Used after the proposal rubric change (edfb272), so agreement could be measured before and after. Costs about $0.30.
 """
@@ -16,10 +16,11 @@ from evals.run import DEFAULT_DIRS
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
+    if len(argv) not in (1, 2):
         print(__doc__, file=sys.stderr)
         return 2
-    results, out = Path(argv[0]), Path("evals/labels/judge_scores_v2.csv")
+    results = Path(argv[0])
+    out = Path(argv[1]) if len(argv) == 2 else Path("evals/labels/judge_scores_v2.csv")
     data = json.loads(results.read_text(encoding="utf-8"))
     rows = [r for r in data["cases"] if r.get("repeat", 1) == 1 and r.get("option_scores")]
     random.Random(7).shuffle(rows)  # the same 18 cases, in the same order, as evals.agreement.make_sheet

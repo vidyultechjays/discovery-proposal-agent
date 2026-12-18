@@ -1,0 +1,73 @@
+item,judge_score,judge_reason
+1,4,"Grounded in cited Known ids with a clear scope and honest trade-offs, and it openly states its dependence on the 30-day limit and the delivery method, but the first step has no named owner or duration."
+2,3,"Grounded in K5, K6, K19 and K21 and states its dependencies openly, but it has no concrete first step with an owner or duration, and its 90-day ceiling choice leaves the design work unsettled."
+3,2,"It leans on generic outside assumptions (a vendor feed, Amazon-style sources with no public API) rather than what the client stated, and it has no first step, owner or duration."
+4,3,
+5,4,"Grounded in cited Known facts (K1, K4, K5, K6, K9, K10, K13, K14, K16) and honest about MAPE and shrink-definition trade-offs, but it names no first step with owner or duration."
+6,3,"Honest about sensor dependency and gating with a fallback to O1, but its first step is only a vague 'discovery gate' with no owner or duration, and it leans on K7 data that the client's own later notes (K17, K18) leave unconfirmed."
+7,3,"Sensible scope-first approach, but it lacks a concrete first step with owner and duration, and it cites K2 (40 stores) alongside K14 (25 stores) without resolving the conflict."
+8,4,
+9,3,"Well grounded in Known facts and honest about trade-offs, but it names no concrete first step, pilot, owner or duration."
+10,3,"Grounded and candid that the five-day target is unlikely in phase one, but it has no named first step, owner or duration, and the retyping delay is left for the client to confirm."
+11,3,"Fits the bank-verification constraint (K9, K16) and states its trade-offs, but it has no concrete first step and does not directly address the missing-document bottleneck or the five-day goal."
+12,4,
+13,4,"Grounded in K1, K2, K3, K10, K11 with a clear narrow scope, but the first step has no named owner or duration and it openly depends on unconfirmed U1, U7 and U8."
+14,3,"Builds on K5 and K11 with honest trade-offs, but it has no concrete first step and depends on legal classifying reviews (U3) and on the reviews integration, so the schedule constraint is not addressed."
+15,4,"Fits K8 and K7 and gives honest trade-offs about the short window, but the spike has no stated duration or owner and it does not commit to a pilot date."
+16,4,
+17,3,"It is grounded in client facts (K1, K2, K6, K8, K12, K14, K15, K16) and states its dependencies openly, but it gives no concrete first step with an owner or duration, and it rests on the Southeast decision, which is undocumented (K9, K13), while the Q1 2027 deadline (K10) is only noted as tight."
+18,3,"It is a concrete shadow-trial design that does not depend on the undecided region (K9) and cites K17 and K12, but it does not meet the stated need for a live pilot with ServiceNow integration (K12), and it names no owner or duration for the first step."
+19,2,"It cites few Known facts beyond K2, K3 and K12, leans on assumed native ServiceNow AI capabilities and licensing that the client never mentioned, names no concrete first step, and its source set depends on unknowns (L5, L7), so it is partly generic with several problems."
+20,3,
+21,4,"Grounded in K1, K3, K4, K8 with a concrete short diagnostic and honest trade-offs, but it names no owner or duration and depends on the client pulling queue metrics for several drops, which is unconfirmed."
+22,2,"It assumes the 1.8M queue is a recurring problem on the strength of one data point (K8), and it relies on an outside vendor price and unknown platform details, so it has several of the level-3 problems and no concrete first step."
+23,3,"It is grounded in K2 and K3 and has honest trade-offs, but it reads leadership's question more broadly than the client stated, and it has no concrete first step, owner or duration."
+24,4,
+25,3,"Grounded in K1 and K2 with a concrete scope and staff approval of messages, but it gives no named owner or duration for a first step and rests on the unconfirmed assumption that the agent is read-mostly."
+26,2,"Cites only K1, assumes the agent writes to member records and that the membership system is the source of truth, and gives no first step or pilot, so it has multiple real problems."
+27,3,"Fits K2 and the open questions and has honest trade-offs, but it gives no sprint duration or owner and does not address the budget or launch date."
+28,4,
+29,2,"It cites K-facts accurately but keeps the out-of-date Q2/Q3 2026 timeline, ignores the later Europe-first direction (K14-K16) and the summer demo goal (K20), and names no owner for a first step."
+30,3,"It is grounded in K14-K18 and states its trade-offs honestly, but it rests on an unconfirmed region (K16), leaves the demo goal (K20) and budget unaddressed, and names no first step with an owner."
+31,4,"It is specific and addresses the demo goal (K20) and the open region and budget decisions, but its first step has no named owner or duration and it relies on the demo date, which is still unknown."
+32,3,
+33,3,"Grounded in K1, K2, K5, K6, K7 with honest trade-offs, but it has no concrete first step or pilot (what, who, how long) and only partly meets the 'get things done' goal."
+34,2,"Assumes write actions at launch, which the client has not confirmed, and it has no first step or pilot; it also cites no K3/K7 constraints such as the English-only launch."
+35,3,"Cites K3, K4, K6, K7, K8, K11 and gives honest trade-offs with a cohort pilot, but it gives no duration or named owner for the first step, and the pilot cohort and metrics are still undefined."
+36,3,
+37,3,"Grounded in K1-K3, K6 and K11 with honest trade-offs, but it names no concrete first step (what, who, how long), and it sets aside Dana's later allowance of personal phones (K8) rather than testing it."
+38,3,"Uses K8-K10, K12 and K14 and admits its dependencies, but it has no named first step or owner, and the work-profile/MAM approach is an unstated assumption not found in the client's documents."
+39,2,"It has no concrete first step, it may not deliver a working shop-floor assistant by early September (K5), and it defers the device and login decisions that K2 and K8 make central."
+40,4,
+41,4,"Cites K3, K9, K17, K18, gives specific cut scope and honest trade-offs including the U13 and API-dependency risks, but names no owner or duration for a first step and cuts the core recommendation goal."
+42,3,"Respects accessibility, security and consent constraints, but delivering view-and-recommend plus audit and consent gates by March 14 is unrealistic and it does not state what is cut, and it names no concrete first step with owner or duration."
+43,2,"Treats the March 14 deadline as uncertain although K18 states it is hard and Priya's later email supersedes Q2, and it has no concrete first step with owner or duration, so it partly misreads a stated fact and leaves little build time."
+44,3,
+45,3,"Grounded in K4, K5, K12 and K15 with honest trade-offs, but it names no concrete first step, owner or duration, and it relies on unverified patterns (L3, L4, L6) and unresolved inputs (U5, U8)."
+46,2,"It rests on the unconfirmed assumption that coverage work dominates manager time (K14), has no first step or owner, and does not address the privacy and data-use constraints beyond flagging them."
+47,3,"Well grounded in K1, K2, K3, K8, K9, K17 and K18, but it gives no concrete first step with owner and duration, and gating the build on IT and a policy owner puts the November start at risk."
+48,4,
+49,4,"Well grounded in K3, K9, K10, K17, K18 and K20, with honest trade-offs and openly stated assumptions, but it gives no named owner or duration for the assessment."
+50,3,"It rests on the original kickoff scope (K2, K5, K6, K7) even though K17, K18 and K20 say that scope and date are on hold, and it names no concrete first step, owner or duration."
+51,2,"It expands scope to email despite K14 (undecided) and K17, likely exceeds the K6 budget, and has no concrete first step, owner or duration."
+52,4,
+53,3,"Specific and grounded in K-ids with honest trade-offs, but it relies on the November 17 target, which is already past today's date, and it names no first step, owner, or duration."
+54,2,"It acknowledges that the November 17 date has passed, but it has no first step or pilot, it ignores the pilot-first goal (K8, K11), and it relies on unnamed integrations and unconfirmed compliance."
+55,3,"It is a sensible phased approach that cites K-ids and states its trade-offs openly, but it says the November timeline is realistic even though that date is already past, and it gives no concrete first step, owner, or duration."
+56,3,
+57,4,"Grounded in K4, K5, K7, K10 with honest trade-offs and a concrete pilot (one seasonal collection), but the first step has no named owner or duration and it openly depends on unconfirmed journeys and platform fit."
+58,4,"Well grounded in K8, K9, K3, K4, K10 with a clear showcase demo and honest trade-offs, but it lacks a named owner or duration for the first step and depends on unconfirmed data quality and workflow documentation."
+59,3,"Candidly flags that it hinges on an unconfirmed reading of 'the buying side' (K6) and offers only a design and proposal for Q2, so it has no concrete first step and rests on an unconfirmed assumption."
+60,4,
+61,4,"Targets the biggest delay (K8) toward the 12-hour goal (K9) with a pilot of about 20 stores starting in October (K15) and honest trade-offs, but the first step has no named owner or duration and it depends on an unconfirmed policy sign-off."
+62,3,"Addresses pointless recounts (K10) and the central trigger rule (K5) but does not target the main approval delay or the 12-hour goal, and it has no named first step with owner or duration."
+63,3,"It names a data-audit first step, but the unconfirmed vendor fit, unknown budget and a timeline that may not fit October leave it resting on unverified vendor claims (L6), with the 12-hour goal addressed only indirectly."
+64,3,
+65,3,"Cites Known ids and gives a narrow, testable approach with honest trade-offs, but it has no named first step, owner or duration, and it defers the K6 diagram requirement."
+66,3,"It directly addresses the K6 picture requirement and states its trade-offs honestly, but it has no concrete first step and rests on unconfirmed image sources and unnamed skills."
+67,3,"It addresses the K5 seasonal reset risk with honest trade-offs, but it has no concrete first step with an owner or duration, and its delay conflicts with the K1 help desk goal."
+68,3,
+69,4,"Grounded in K1, K2, K3, K5 with a concrete root-cause-first step and honest trade-offs, but it names no owner or duration for the first step and depends openly on unconfirmed assumptions (category, merchandiser roster)."
+70,3,"Cites relevant Known ids and honest trade-offs, but it is broader than the stated 23 percent finding, has no concrete first step with owner or duration, and its fit with the 120k cap is unresolved."
+71,3,"Low-spend and honest about delays, but it has no named owner or duration for the diagnostic phase, does not address the pilot's first-quarter deadline of a shippable fix, and does not act directly on the stated size-attribute finding."
+72,4,
