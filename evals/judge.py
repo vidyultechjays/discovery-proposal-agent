@@ -23,7 +23,10 @@ RUBRIC = """Score each OPTION from 1 to 5:
 Score the PROPOSAL (if there is one) from 1 to 5:
 5 = a client could act on it: clear recommendation, phases, assumptions and risks, next steps; nothing in it
     contradicts the client's documents and no internal doubts leak into it.
-3 = usable with edits: generic in places, or a section is thin.
+4 = a client could act on it after small edits: one section thin or generic, or one thing the client asked for
+    (a budget range, a stated deadline, a required item) not addressed.
+3 = usable with edits: generic in several places, or a key section is thin.
+2 = needs major rework: misreads a stated goal or constraint, or several sections are missing or generic.
 1 = not usable: wrong recommendation, invented facts, or missing most of what a proposal needs."""
 
 PROMPT = """You are grading a software consultancy's discovery brief for one client. Be strict and consistent.

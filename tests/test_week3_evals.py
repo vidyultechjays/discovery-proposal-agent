@@ -431,3 +431,11 @@ def test_corrupt_files_case_keeps_its_readable_documents_and_warns_about_the_res
     key = __import__("yaml").safe_load((case / "answer_key.yaml").read_text(encoding="utf-8"))
     assert len(bundle.warnings) >= key["expect"]["min_input_warnings"] == 2
     assert check_case(case) == []
+
+
+def test_proposal_rubric_defines_every_score():
+    # Week 3: the first rubric defined only 5, 3 and 1 for proposals; agreement with a second grader on proposals
+    # was kappa 0.11 (options, with all five defined: 0.56)
+    from evals.judge import RUBRIC
+    proposal = RUBRIC.split("Score the PROPOSAL")[1]
+    assert all(f"\n{n} = " in proposal for n in (5, 4, 3, 2, 1))
