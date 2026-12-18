@@ -121,7 +121,7 @@ A run takes about 1–3 minutes and usually $0.07–0.25 in API-equivalent cost 
 ```
 uv run python -m discovery gen --company "Chewy" --seed 1 --scenario "notes plus an email that moves the launch date"
 ```
-`evals/cases.sh` regenerates all 14 generated cases.
+`evals/cases.sh` regenerates all 36 generated cases.
 
 ## Web UI (optional)
 
@@ -169,18 +169,18 @@ The command runs the agent on every case, scores each against its `answer_key.ya
 | `path_ok` | From the trace: searched before writing options, no repeated identical tool calls, research steps within the cap, stages in order (Week 3) |
 | `usefulness` | Judge scores each option and the proposal 1–5 against a rubric (Week 3) |
 
-**Pass** = `fact_recall ≥ 0.7` and `citation_validity ≥ 0.9` and `uncited_known == 0` and `options_ok`, plus any case-specific checks. Gap and contradiction recall are reported but don't decide pass or fail.
+**Pass** = `fact_recall ≥ 0.7` and `citation_validity ≥ 0.9` and `uncited_known == 0` and `options_ok` and `provenance_ok` and `research_ok` and `path_ok`, plus any case-specific checks (injection, input warnings, an expected refusal). Gap and contradiction recall and the judge's usefulness scores are reported but don't decide pass or fail.
 
 **The cases:**
-- 13 in `evals/examples/`: the five scenarios above; six Week 2 cases (an injection through web results, a Word document, a 1,600-line bundle, a single document, a near-empty bundle, three documents with two contradictions); and two rendered from text cases as PDF and PowerPoint.
-- 14 generated in `evals/cases/` (four added in Week 2, aimed at the failure categories in DECISIONS.md).
+- 16 in `evals/examples/`: the five scenarios above; six Week 2 cases (an injection through web results, a Word document, a 1,600-line bundle, a single document, a near-empty bundle, three documents with two contradictions); two rendered from text cases as PDF and PowerPoint; and three Week 3 cases (an injection inside a PDF, corrupt files, an empty bundle).
+- 36 generated in `evals/cases/` (four added in Week 2 and 22 in Week 3, aimed at the failure categories in DECISIONS.md). 52 in all, split 38 dev / 14 held-out in `evals/split.py`.
 - All are set at real public companies that aren't Techjays clients, with fictional people.
 - Answer-key line numbers are computed from exact quotes, and `tests/test_generate.py` re-checks every key against its documents.
 
 **Reports and tools** (no agent calls; only `agreement` and `rescore` read saved runs):
 - `uv run python -m evals.by_category evals/results/<file>.json` groups a results file by the failure category each case is aimed at (the categories are listed in `evals/by_category.py`).
 - `uv run python -m evals.rescore evals/results/<file>.json` re-scores saved runs with the current checks, without calling the agent again.
-- `uv run python -m evals.agreement sheet <results>` writes a blind labelling sheet and page to `evals/labels/`; `uv run python -m evals.agreement score evals/labels` compares labels with the judge (exact, within one, Cohen's kappa).
+- `uv run python -m evals.agreement sheet <results>` writes a blind labelling sheet and page to `evals/labels/`; `uv run python -m evals.agreement score <labels.csv> <judge_scores.csv>` compares labels with the judge (exact, within one, Cohen's kappa; for all items, options and proposals).
 - `uv run python -m evals.harness_stats` reads every `runs/*/trace.jsonl` and counts how often the cost and call caps stopped a run, how often retries fired and whether the run then finished, and how web searches turned out before and after the search fix. `runs/` isn't in git, so it reports on the runs on your machine.
 
 **Results:** see [Eval results](#eval-results).
@@ -224,7 +224,7 @@ The command runs the agent on every case, scores each against its `answer_key.ya
 | `discovery/trace.py` | The JSONL trace, the transcript, cost from `pricing.yaml`, the closing run summary |
 | `discovery/documents.py` | Loading text, Word, PDF and PowerPoint into numbered lines |
 | `discovery/raw_loop.py` | The hand-rolled research loop from Week 1, kept as the framework baseline |
-| `evals/` | `generate.py` (cases), `render_formats.py` (PDF/PPTX cases), `scoring.py` (one case), `run.py` (all cases) |
+| `evals/` | `generate.py` (cases), `render_formats.py` (PDF/PPTX cases), `scoring.py` (code checks for one case), `judge.py` (LLM judge and rubric), `trajectory.py` (path checks from the trace), `run.py` (all cases), `split.py` (dev / held-out), `rescore.py`, `agreement.py` and `rejudge.py` (judge agreement), `by_category.py`, `harness_stats.py` |
 
 Why LangGraph, and what was compared: see [DECISIONS.md](DECISIONS.md) and `spikes/`.
 

@@ -51,6 +51,21 @@ def read_pairs(sheet: Path, judge_file: Path) -> list[tuple[int, int]]:
     return pairs
 
 
+def read_pairs_by_kind(sheet: Path, judge_file: Path) -> dict[str, list[tuple[int, int]]]:
+    """Like read_pairs, split by what was scored: options and proposals."""
+    with open(judge_file, encoding="utf-8", newline="") as f:
+        judge = {r["item"]: (r.get("judge_score") or "").strip() for r in csv.DictReader(f)}
+    out = {"all": [], "options": [], "proposals": []}
+    with open(sheet, encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            h, j = (row.get("your_score") or "").strip(), judge.get(row.get("item", ""), "")
+            if h.isdigit() and j.isdigit():
+                pair = (int(h), int(j))
+                out["all"].append(pair)
+                out["proposals" if row.get("what", "").startswith("proposal") else "options"].append(pair)
+    return out
+
+
 def _brief(runs_dir: Path, run_id: str) -> dict:
     path = Path(runs_dir) / run_id / "brief.json" if run_id else None
     try:
@@ -148,9 +163,11 @@ def main(argv: list[str]) -> int:
     if len(argv) == 2 and argv[0] == "sheet":
         print(make_sheet(Path(argv[1]), Path("evals/labels")))
         return 0
-    if len(argv) == 2 and argv[0] == "score":
-        d = Path(argv[1])
-        print(json.dumps(agreement(read_pairs(d / "sheet.csv", d / "judge_scores.csv")), indent=2))
+    if argv and argv[0] == "score" and len(argv) in (2, 3):
+        labels, judge = ((Path(argv[1]) / "sheet.csv", Path(argv[1]) / "judge_scores.csv") if len(argv) == 2
+                         else (Path(argv[1]), Path(argv[2])))
+        groups = read_pairs_by_kind(labels, judge)
+        print(json.dumps({k: agreement(v) for k, v in groups.items()}, indent=2))
         return 0
     print(__doc__, file=sys.stderr)
     return 2

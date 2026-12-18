@@ -386,6 +386,17 @@ def test_agreement_reads_the_filled_in_sheet_against_the_separate_judge_file(tmp
     assert read_pairs(sheet, judge) == [(4, 5), (2, 2)]  # blank rows are skipped
 
 
+def test_score_command_takes_any_labels_file_and_judge_file_and_splits_options_from_proposals(tmp_path, capsys):
+    from evals.agreement import main
+    labels, judge = tmp_path / "my_labels.csv", tmp_path / "judge_v2.csv"
+    labels.write_text("item,case,what,your_score\n1,a,option O1,4\n2,a,option O2,5\n3,a,proposal,2\n", encoding="utf-8")
+    judge.write_text("item,judge_score,judge_reason\n1,4,ok\n2,3,meh\n3,2,thin\n", encoding="utf-8")
+    assert main(["score", str(labels), str(judge)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["all"]["items"] == 3 and out["options"]["items"] == 2 and out["proposals"]["items"] == 1
+    assert out["options"]["exact"] == pytest.approx(0.5) and out["proposals"]["exact"] == 1.0
+
+
 def test_labelling_sheet_is_blind_and_comes_with_a_reading_page(tmp_path):
     from evals.agreement import make_sheet
     runs = tmp_path / "runs"

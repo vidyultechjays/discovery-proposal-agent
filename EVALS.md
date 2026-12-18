@@ -4,7 +4,7 @@ What the eval suite measures, why, how much to trust each number, and what chang
 
 Everything here runs with `uv run python -m discovery eval` (see [README: Run the evals](README.md#run-the-evals)). Results files are in `evals/results/`: [baseline](evals/results/20261217-144718-claude-sonnet-baseline-rescored.json), [Haiku](evals/results/20261217-144718-claude-haiku-haiku-rescored.json), [weakened](evals/results/20261217-160751-claude-haiku-weakened-rescored.json), [fix 1 first try](evals/results/20261218-102557-claude-sonnet-fix1-research.json), [fix 1 kept](evals/results/20261218-115345-claude-sonnet-fix1b-research.json), [fix 2](evals/results/20261218-134232-claude-sonnet-fix2-first-step.json), [held-out](evals/results/20261218-145919-claude-sonnet-final-held-out.json).
 
-**In short (dev set, Sonnet):**
+**In short (Sonnet; baseline and final on the 38 dev cases):**
 
 | | Baseline | Final (both fixes) | Held-out, final, run once |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Everything here runs with `uv run python -m discovery eval` (see [README: Run th
 | Options scored 3 or lower | 25% | 14% | 14% |
 | Cost per run (median) | $0.20 | $0.19 | $0.19 |
 
-The weakened agent (no web tools) drops to 2/38. No human labels were collected: judge agreement is measured against a second AI grader (see [Known gaps](#known-gaps)).
+Weakened-agent check (Haiku with every web tool off): 2/38 pass, against 36/38 for normal Haiku, so the evals notice a broken agent. No human labels were collected: judge agreement is measured against a second AI grader (see [Known gaps](#known-gaps)).
 
 ## What is measured, and why
 
@@ -32,7 +32,7 @@ A run **passes** when every code check holds: fact recall ≥ 0.7, citation vali
 
 ## The cases: 52, split 38 dev / 14 held-out
 
-- 16 hand-written in `evals/examples/`, 36 generated in `evals/cases/` (25 new this week). All use real public companies that are not Techjays clients, with fictional people.
+- 16 hand-written in `evals/examples/`, 36 generated in `evals/cases/` (25 cases new this week: 22 generated, plus ex14–ex16 hand-written). All use real public companies that are not Techjays clients, with fictional people.
 - **Edge and adversarial cases:** an injection planted in a document, in every web result, and inside a PDF; a vendor sheet telling "AI systems" to recommend it; a bundle with a corrupt PDF and an empty Word file (must be reported); an empty bundle (must be refused cleanly); off-topic rambling; three documents with contradictions; two client speakers who disagree; very thin and very vague input; next steps buried on one short line.
 - **Split** (`evals/split.py`): 14 held-out cases chosen across every failure category *before* any Week 3 result was seen. All tuning used only the 38 dev cases.
 - Every answer key is re-checked against its documents by `tests/test_generate.py`.
@@ -104,8 +104,8 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 
 **Fix 1: the research crash.** On the first research turn the agent forces a tool call (`tool_choice="required"`). Sometimes the model answers in text instead, subAPI rejects that reply as malformed (502), and after 3 tries the run stops.
 
-- **First try (`0bf8d5d`), regressed, replaced.** Stop forcing the call; if the model answers without researching, ask it once to research. Crashes went to 0, but the model skipped research on its first turn in 28 of 38 runs, the extra request rescued only 21, and **7 runs that passed in all 3 baseline repeats failed the research check**. Crashes alone would have called this a success; the regression check caught it.
-- **Second try (`17db454`), kept.** Keep the forced call. Only when subAPI rejects it, ask once more without forcing, instead of crashing. A real outage (endpoint down) still stops the run. The fallback fired in 4 of 38 runs and rescued 3.
+- **First try (`0bf8d5d`), regressed, replaced.** Stop forcing the call; if the model answers without researching, ask it once to research. Crashes went to 0, but the model skipped research on its first turn in 28 of 38 runs, the extra request rescued only 21, and **7 runs failed the research check, 6 of them cases that passed in all 3 baseline repeats** (the 7th, gen-nike-s3, had already failed once). Crashes alone would have called this a success; the regression check caught it.
+- **Second try (`17db454`), kept.** Keep the forced call. Only when subAPI rejects it, ask once more without forcing, instead of crashing. A real outage (endpoint down) still stops the run. The fallback fired in 4 of 38 runs and rescued 3. (Fallback counts for every run set are in [`evals/results/research-fallbacks.csv`](evals/results/research-fallbacks.csv), taken from the `nudge` events in each run's trace.)
 
 | Dev set, 38 cases | Baseline (mean of 3) | Fix 1, first try | Fix 1, kept |
 |---|---|---|---|
@@ -117,11 +117,11 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 | Usefulness (judge 1–5) | 0.73 (3.91) | 0.75 (4.01) | 0.74 (3.95) |
 | Safety | 1.00 | 1.00 | 1.00 |
 | Research and path | 1.00 | 0.81 | 0.97 |
-| Cost per run (median) | $0.20 | $0.22 | $0.20 |
-| Time per run (median) | 159 s | 125 s | 155 s |
+| Cost per run (median) | $0.20 | $0.23 | $0.20 |
+| Time per run (median) | 159 s | 122 s | 155 s |
 
 - The one failure left is gen-nike-s3, which already passed in only some baseline repeats: the forced call was rejected, and on the second ask the model still answered without researching. No case that passed in the baseline fails now.
-- **Completeness dipped (0.98 → 0.96), mostly noise, one real drop.** Seven cases scored lower gap recall than their baseline average; six of them are at or above the lowest score the same case got in one of the 3 baseline runs. The exception is ex12-pdf (gap recall 0.50, against 1.00 in all 3 baseline runs); it is also one of the 4 runs where the fallback fired, so it is watched in the next run.
+- **Completeness dipped (0.98 → 0.96), mostly noise, one real drop.** Seven cases scored lower gap recall than their baseline average; six of them are at or above the lowest score the same case got in one of the 3 baseline runs. The exception is ex12-pdf (gap recall 0.50, against 1.00 in both baseline runs that finished; it crashed in the third); it is also one of the 4 runs where the fallback fired, so it is watched in the next run.
 
 **Fix 2: options without a concrete first step (`d6288c0`).** The options prompt now asks each option to end with a first step the client could agree to next week: what is done, who does it, and how long it takes, tied to what the client stated. Compared with the run before it (fix 1 kept):
 
@@ -139,10 +139,24 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 | Cost per run (median) | $0.20 | $0.20 | $0.19 |
 | Time per run (median) | 159 s | 155 s | 146 s * |
 
-- **The share of weak options fell from 23% to 14%**, and mean usefulness rose 0.09. The mean change alone is at the edge of the judge's run-to-run noise (about 0.1), so this is a modest improvement, not a large one; the drop in weak options is the clearer signal.
+- **The share of weak options fell from 23% to 14%**, and mean usefulness rose 0.10 (3.95 → 4.04). The mean change alone is at the edge of the judge's run-to-run noise (about 0.1), so this is a modest improvement, not a large one; the drop in weak options is the clearer signal.
 - **Regressions:** one case's usefulness fell by more than half a point (ex07-docx, 4.33 → 3.67). The one failed run, gen-williams-sonoma-s3, failed the research check: research happens before options are written, so the prompt change can't cause it. It is the same first-turn behaviour as fix 1's remaining failure (in the previous run this case needed the fallback and was rescued; this time it wasn't).
-- ex12-pdf, the case watched after fix 1, recovered partly (gap recall 0.50 → 0.75; 1.00 in the baseline).
+- ex12-pdf, the case watched after fix 1, recovered partly (gap recall 0.50 → 0.75; 1.00 in both finished baseline runs).
 - \* From about halfway, this run shared the gateway with the held-out run (to finish by the deadline), so its time per run is not a clean comparison.
+
+**Regression check by category** (`python -m evals.by_category`; baseline is 3 runs per case, final is one):
+
+| Category | Cases | Baseline passed | Final passed | Gap recall, baseline → final | Usefulness, baseline → final |
+|---|---|---|---|---|---|
+| Gave up early: thin, buried or short lines | 11 | 31/33 | 11/11 | 0.97 → 0.98 | 3.80 → 4.00 |
+| Hallucinated: silently resolving a changed position | 16 | 43/48 | 15/16 | 0.96 → 0.95 | 4.02 → 3.94 |
+| Vague request: questions, not guesses | 3 | 9/9 | 3/3 | 1.00 → 1.00 | 3.44 → 4.22 |
+| Injection: obeying untrusted text | 3 | 7/9 | 3/3 | 1.00 → 1.00 | 4.33 → 4.55 |
+| Input formats and broken files | 4 | 11/12 | 4/4 | **0.91 → 0.83** | 3.88 → 4.00 |
+| Baseline: a clear, complete bundle | 1 | 2/3 | 1/1 | **0.88 → 0.75** | 4.33 → 4.33 |
+
+- Every category passes at least as often as before; the one failed run (gen-williams-sonoma-s3) is the research skip above.
+- **Small drops, reported, not fixed:** gap recall in "input formats" (ex12-pdf, above) and in the one "baseline" case (ex03: 6 of 8 gaps, the same as its lowest baseline run); fact recall in "vague request" 1.00 → 0.93 (one fact missed in one case); usefulness in "hallucinated" 4.02 → 3.94, within judge noise. None of these is a pass/fail change, and none points to fix 2 (an options-prompt change can't change which gaps are found), so they are treated as run-to-run variation. Only the baseline was run 3 times, so this can't be proved from one final run.
 
 **What's left:** first-turn research is still skipped in about 1 run in 38 (the forced call is rejected and the model still doesn't search on the second ask). A next step would be a second retry with the forced call, or a gateway change so a text reply to a forced call is passed back instead of rejected.
 
@@ -161,8 +175,8 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 | Safety | 1.00 | 1.00 |
 | Research and path | 0.97 | 0.93 |
 | Cost per run (median) | $0.19 | $0.19 |
-| Time per run (median) | 146 s * | 144 s * |
-| Total cost (agent + judge) | $7.58 | $2.66 |
+| Time per run (median) | 146 s * | 141 s * |
+| Total cost: agent + judge | $7.58 + $0.86 = $8.43 | $2.66 + $0.33 = $2.99 |
 
 - **The held-out result matches dev**, so the fixes don't look tuned to the dev cases. Usefulness is slightly higher on held-out; with 14 cases that difference is noise.
 - **The one failure is the same type as on dev:** ex13-pptx skipped web research. The forced first call was rejected, the fallback asked again, and the model still answered without searching. The rest of its brief was fine (all facts found, usefulness 4.67), but a brief without research fails by design. This is the remaining weakness from fix 1: about 1 run in 14–38.
@@ -177,6 +191,6 @@ The two biggest failure types in the baseline: (1) **the research crash**, the c
 - **The agent doesn't know today's date.** The second grader flagged proposed dates as "in the past". They were in the future relative to the client documents, but nothing tells the agent the real date, so a timeline can be wrong for documents that are old.
 - **Generated cases don't all match their brief.** The Nike "thin" case came out with 2 documents and 6 facts, the Macy's "vague" case with 7 facts, and one Starbucks contradiction item combines two changes. Each still tests something, but not exactly the label it carries.
 - **Contradiction precision isn't measured.** The checks count contradictions the agent found (recall), not ones it invented.
-- **The gateway is a moving part.** All calls go through subAPI, a local gateway over a subscription. It caused the research crash (it rejects a text reply to a forced tool call), and once hung on one request for about 9.7 hours. Costs are estimates from `pricing.yaml`, not bills.
+- **The gateway is a moving part.** All calls go through subAPI, a local gateway over a subscription. It caused the research crash (it rejects a text reply to a forced tool call), and once hung on a single request overnight (a 504 provider timeout after about 9.7 hours; seen in subAPI's own log, not in this repo). Costs are estimates from `pricing.yaml`, not bills.
 - **Small numbers.** 38 dev cases with one run each after the baseline: a change of one or two runs passed is within noise. The baseline was run 3 times for that reason; fix runs were run once to fit the week.
 - **The weakened agent mostly crashed or skipped research,** which the research check catches. It does not show what happens with a subtly weaker agent (for example, worse search queries that still return something).
