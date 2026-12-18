@@ -74,11 +74,14 @@ class ResearchState(TypedDict, total=False):
     notes: list[str]
     seen: dict[str, int]  # "tool:args" -> the turn it first ran
     repeats: int
+    ask_again: bool  # turn 1 answered without researching: ask once more before accepting it
 
 
 STOPPED_EARLY = "not reviewed: stopped early"
 LOOP_MSG = "ERROR: {name}: you already ran this exact call on turn {turn}. Use that result, or try a different call."
 MAX_REPEATS = 3
+RESEARCH_FIRST = ("You answered without researching. Call at least one tool first (search the web, or read the "
+                  "client's documents) and base your findings on what it returns.")
 
 
 def _was_trimmed(messages: list[dict], key: str) -> bool:
@@ -130,14 +133,20 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
 
     def agent(s: ResearchState) -> ResearchState:
         messages = fit(s["messages"])
-        # Turn 1 must call a tool: otherwise the model sometimes "finishes" with no research at all.
-        r = llm.chat(messages, step="research", tools=defs,
-                     tool_choice="required" if s["steps"] == 0 else None)
-        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls, "messages": messages}
+        # No tool_choice="required" on turn 1: through subAPI, a reply with no tool call then fails as a 502 and
+        # every retry asks the same question, so the run crashed (11 of 114 baseline runs). We ask again ourselves.
+        r = llm.chat(messages, step="research", tools=defs)
+        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls, "messages": messages,
+                              "ask_again": False}
         if r.tool_calls:
             out["messages"] = messages + [{"role": "assistant", "content": r.content, "tool_calls": [
                 {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
                 for c in r.tool_calls]}]
+        elif s["steps"] == 0:  # answered on turn 1 without looking anything up
+            tracer.event("research", "nudge", reason="no research on turn 1: asked again")
+            out["messages"] = messages + [{"role": "assistant", "content": r.content or ""},
+                                          {"role": "user", "content": RESEARCH_FIRST}]
+            out["ask_again"] = True
         else:
             out["raw"] = _parse_findings(r.content)
             if out["raw"] is None:  # prose instead of JSON: ask once more, in json mode
@@ -182,6 +191,8 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
     def after_agent(s: ResearchState) -> str:
         if s.get("pending"):
             return "tools"
+        if s.get("ask_again"):
+            return "agent"
         return END if s.get("raw") is not None else "finalize"
 
     def in_reserve() -> bool:
@@ -197,7 +208,7 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
     g.add_node("tools", counter.wrap(run_tools))
     g.add_node("finalize", counter.wrap(finalize))
     g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", after_agent, ["tools", "finalize", END])
+    g.add_conditional_edges("agent", after_agent, ["agent", "tools", "finalize", END])
     g.add_conditional_edges("tools", after_tools, ["agent", "finalize"])
     g.add_edge("finalize", END)
     return g.compile(checkpointer=False)  # research restarts whole on resume; it keeps no saved state
