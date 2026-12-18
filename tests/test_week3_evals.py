@@ -406,6 +406,8 @@ def test_labelling_sheet_is_blind_and_comes_with_a_reading_page(tmp_path):
     page = (out / "labelling.html").read_text(encoding="utf-8")
     assert "40 stores in Ohio" in page and "Which POS system?" in page and "Ten stores." in page
     assert "We propose a pilot." in page and "Score each OPTION" in page and ">4<" not in page
+    assert page.count('type=radio name="s1"') == 5 and page.count('type=radio name="s2"') == 5
+    assert "Download sheet.csv" in page and "item,case,what,your_score" in page  # saves a filled-in copy
 
 
 # ---- edge-case keys -----------------------------------------------------------------------------------------------

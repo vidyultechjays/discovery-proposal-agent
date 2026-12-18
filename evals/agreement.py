@@ -59,6 +59,11 @@ def _brief(runs_dir: Path, run_id: str) -> dict:
         return {}
 
 
+def _buttons(n: int) -> str:
+    return "<p class=score>Your score: " + "".join(
+        f'<label><input type=radio name="s{n}" value="{v}"> {v}</label> ' for v in range(1, 6)) + "</p>"
+
+
 def make_sheet(results: Path, out_dir: Path, n_cases: int = 18, seed: int = 7, runs_dir: Path = Path("runs")) -> Path:
     """For n_cases cases picked at random (first run only), one item per option plus one per proposal.
     Writes sheet.csv (blank scores for you), judge_scores.csv (kept apart) and labelling.html (what to read:
@@ -83,11 +88,12 @@ def make_sheet(results: Path, out_dir: Path, n_cases: int = 18, seed: int = 7, r
                 tradeoffs = "".join(f"<li>{esc(t)}</li>" for t in o.get("tradeoffs", []))
                 parts.append(f"<div class=item><h3>Item {len(items)}: option {esc(o['id'])}: {esc(o['title'])}</h3>"
                              f"<p>{esc(o['summary'])}</p><p>Trade-offs:</p><ul>{tradeoffs}</ul>"
-                             f"<p class=cite>Based on: {esc(', '.join(o.get('based_on', [])))}</p></div>")
+                             f"<p class=cite>Based on: {esc(', '.join(o.get('based_on', [])))}</p>"
+                             f"{_buttons(len(items))}</div>")
         if r.get("proposal_text") and r.get("proposal_score"):
             items.append((r["case"], "proposal", r["proposal_score"], ""))
             parts.append(f"<div class=item><h3>Item {len(items)}: proposal</h3>"
-                         f"<pre>{esc(r['proposal_text'])}</pre></div>")
+                         f"<pre>{esc(r['proposal_text'])}</pre>{_buttons(len(items))}</div>")
         sections.append("\n".join(parts))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -105,13 +111,36 @@ def make_sheet(results: Path, out_dir: Path, n_cases: int = 18, seed: int = 7, r
             "body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222}"
             "h2{margin-top:2.5em;border-top:2px solid #ccc;padding-top:1em}.item{background:#f6f6f4;padding:.5em 1em;"
             "margin:1em 0;border-radius:6px}pre{white-space:pre-wrap;font:inherit}.cite{color:#666;font-size:13px}"
-            ".rubric{background:#fff8e6;padding:1em;border-radius:6px;white-space:pre-wrap}</style></head><body>"
+            ".rubric{background:#fff8e6;padding:1em;border-radius:6px;white-space:pre-wrap}"
+            ".score{font-weight:600}.score label{margin-right:1.2em;cursor:pointer}"
+            "#bar{position:sticky;bottom:0;background:#fff;border-top:1px solid #ccc;padding:.7em 0}"
+            "button{font-size:15px;padding:.4em 1em}</style></head><body>"
             f"<h1>Hand labels: {len(items)} items from {len(sections)} cases</h1>"
-            "<p>Read each case's facts, then score every item 1-5 in the <code>your_score</code> column of "
-            "<code>sheet.csv</code>, matching by item number. Options and proposals use the scales below.</p>"
-            f"<div class=rubric>{esc(RUBRIC)}</div>" + "\n".join(sections) + "</body></html>")
+            "<p>Read each case's facts, then click a score from 1 to 5 under every item, using the scales below. "
+            "Your clicks are kept in this browser if you close the page. When you're done, press "
+            "<b>Download sheet.csv</b> at the bottom: it saves the filled-in sheet to your Downloads folder.</p>"
+            f"<div class=rubric>{esc(RUBRIC)}</div>" + "\n".join(sections) + _script(items) + "</body></html>")
     (out_dir / "labelling.html").write_text(page, encoding="utf-8")
     return out_dir
+
+
+def _script(items: list) -> str:
+    """Score buttons that survive a page reload, a progress count, and a button that downloads sheet.csv."""
+    rows = json.dumps([[i, case, what] for i, (case, what, _, _) in enumerate(items, 1)])
+    return ("<div id=bar><button id=dl>Download sheet.csv</button> <span id=count></span></div><script>"
+            f"const ROWS={rows};const KEY='labels:'+document.title;"
+            "let store=null;try{store=window.localStorage;store.getItem(KEY)}catch(e){store=null}"
+            "const saved=store?JSON.parse(store.getItem(KEY)||'{}'):{};"
+            "for(const[n,v]of Object.entries(saved)){const e=document.querySelector(`input[name=\"s${n}\"][value=\"${v}\"]`);if(e)e.checked=true}"
+            "function count(){const n=Object.keys(saved).length;document.getElementById('count').textContent="
+            "`${n} of ${ROWS.length} scored`}count();"
+            "document.addEventListener('change',e=>{if(e.target.name&&e.target.name[0]==='s'){"
+            "saved[e.target.name.slice(1)]=e.target.value;if(store)store.setItem(KEY,JSON.stringify(saved));count()}});"
+            "const q=s=>/[\",\\n]/.test(s)?'\"'+s.replace(/\"/g,'\"\"')+'\"':s;"
+            "document.getElementById('dl').onclick=()=>{const lines=['item,case,what,your_score'].concat("
+            "ROWS.map(([i,c,w])=>[i,q(c),q(w),saved[i]||''].join(',')));"
+            "const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\\n')+'\\n'],"
+            "{type:'text/csv'}));a.download='sheet.csv';a.click()};</script>")
 
 
 def main(argv: list[str]) -> int:
