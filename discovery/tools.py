@@ -321,6 +321,8 @@ def build_tools(bundle: Bundle, settings: Settings, tracer: Tracer | None = None
         "options. Roles only: a person's name is refused. Report findings with provenance 'inferred'.",
         {"type": "object", "properties": {"role": {"type": "string"}}, "required": ["role"]}, stakeholder_context))
     disabled = {n.strip() for n in settings.disabled_tools.split(",") if n.strip()}
+    if "web_search" in disabled:  # these two search the web through web_search; off means off everywhere
+        disabled |= {"company_research", "stakeholder_context"}
     return {s.name: s for s in specs if s.name not in disabled}
 
 

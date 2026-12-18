@@ -32,7 +32,8 @@ def good_brief(option_title="Pilot in 10 Ohio stores", proposal=False) -> Brief:
         if proposal else None
     return Brief(bundle="b", known=[k], options=opts, proposal=prop,
                  unknown=[UnknownItem(id="U1", kind="gap", text="What is the budget?")],
-                 findings=[Finding(id="L1", text="x", url="https://a.example", provenance="landscape")])
+                 findings=[Finding(id="L1", text="x", url="https://a.example", provenance="landscape"),
+                           Finding(id="L2", text="y", url="https://b.example", provenance="landscape")])
 
 
 def write_trace(path: Path, events: list[dict]) -> Path:
@@ -180,7 +181,7 @@ def test_a_run_must_research_and_build_options_on_what_it_found(tmp_path):
     j = lambda: FakeLLM([ChatResult(content='{"G1": true}')])  # noqa: E731
     bundle = load_bundle(make_bundle(tmp_path))
     s = score_case(good_brief(), KEY, bundle, j())
-    assert (s["web_findings"], s["options_using_research"], s["research_ok"]) == (1, 2, True)
+    assert (s["web_findings"], s["options_using_research"], s["research_ok"]) == (2, 2, True)
     unused = good_brief()
     for o in unused.options:
         o.based_on = ["K1"]  # found something on the web but built nothing on it
@@ -450,3 +451,18 @@ def test_proposal_rubric_defines_every_score():
     from evals.judge import RUBRIC
     proposal = RUBRIC.split("Score the PROPOSAL")[1]
     assert all(f"\n{n} = " in proposal for n in (5, 4, 3, 2, 1))
+
+
+def test_research_from_a_single_site_does_not_count():
+    # Live probe, 18 Dec: with web_search off, a Haiku run fetched one guessed page and built 5 findings and every
+    # option on it, and passed. Normal runs use 2+ sites (only ex06, where research is optional, used one).
+    from evals.scoring import research_fields
+    one = good_brief()
+    one.findings = [Finding(id=f"L{i}", text="x", url=f"https://one.example/p{i}", provenance="landscape")
+                    for i in (1, 2, 3)]
+    for o in one.options:
+        o.based_on = ["L1"]
+    f = research_fields(one)
+    assert f["web_sites"] == 1 and f["research_ok"] is False
+    one.findings.append(Finding(id="L4", text="y", url="https://two.example/a", provenance="landscape"))
+    assert research_fields(one)["research_ok"] is True

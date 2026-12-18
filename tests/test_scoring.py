@@ -38,7 +38,8 @@ def brief(known_items, opts=None):
     return Brief(bundle="b", known=known_items, options=options() if opts is None else opts,
                  unknown=[UnknownItem(id="U1", kind="gap", text="What is the budget?")],
                  findings=[Finding(id="L1", text="Ohio grocers are piloting self-checkout",
-                                   url="https://example.com/ohio")])
+                                   url="https://example.com/ohio"),
+                           Finding(id="L2", text="Self-checkout vendors list", url="https://example.org/vendors")])
 
 
 def judge(answers):

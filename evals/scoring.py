@@ -3,6 +3,7 @@
 Facts and citations are checked by code. Gaps and contradictions are free text, so a judge model
 says yes/no for each planted item, in ONE call per case (cheaper than one call per item)."""
 from __future__ import annotations
+from urllib.parse import urlparse
 
 import json
 import re
@@ -61,14 +62,20 @@ def judge_coverage(brief: Brief, items: list[dict], judge, judge_model: str | No
     return {i["id"]: answers.get(i["id"]) is True for i in items}
 
 
+MIN_WEB_SITES = 2
+
+
 def research_fields(brief: Brief) -> dict:
     """Did the run look outside the client's documents, and use what it found? At least one web finding with a
-    link, and at least one option built on a finding. Added after the weakened agent (no web tools) scored
+    link from at least 2 different sites, and at least one option built on a finding. Added after the weakened agent (no web tools) scored
     almost the same as the real one on every other check: nothing else noticed that research had stopped."""
     web = [f for f in brief.findings if f.url.startswith(("http://", "https://"))]
+    sites = {urlparse(f.url).netloc.lower().removeprefix("www.") for f in web}
     ids = {f.id for f in web}
     using = sum(1 for o in brief.options if ids.intersection(o.based_on))
-    return {"web_findings": len(web), "options_using_research": using, "research_ok": bool(web) and using > 0}
+    # 2+ sites: a live probe with web_search off fetched one guessed page and built everything on it
+    return {"web_findings": len(web), "web_sites": len(sites), "options_using_research": using,
+            "research_ok": len(sites) >= MIN_WEB_SITES and using > 0}
 
 
 def score_case(brief: Brief, key: dict, bundle: Bundle, judge, judge_model: str | None = None) -> dict:

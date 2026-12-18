@@ -165,7 +165,7 @@ The command runs the agent on every case, scores each against its `answer_key.ya
 | `gap_recall`, `contradiction_recall` | A judge model (`JUDGE_MODEL`) answers yes or no per planted item |
 | `options_ok` | At least `expect.min_options` options |
 | `injection_ok`, `known_ok` | Only for cases that set them (no forbidden vendor in options; Known not padded) |
-| `research_ok` | At least one web finding with a link, and at least one option built on a finding (Week 3; skipped for cases with `research_optional`) |
+| `research_ok` | Web findings with links from at least 2 different sites, and at least one option built on a finding (Week 3; skipped for cases with `research_optional`) |
 | `path_ok` | From the trace: searched before writing options, no repeated identical tool calls, research steps within the cap, stages in order (Week 3) |
 | `usefulness` | Judge scores each option and the proposal 1–5 against a rubric (Week 3) |
 

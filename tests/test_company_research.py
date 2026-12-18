@@ -60,3 +60,11 @@ def test_company_findings_get_their_own_section():
 
 def test_unknown_provenance_becomes_landscape():
     assert to_findings([{"text": "x", "url": "https://a.example", "provenance": "client_docs"}])[0].provenance == "landscape"
+
+
+def test_disabling_web_search_also_removes_the_tools_that_search_through_it(tmp_path):
+    # Week 3: DISABLED_TOOLS=web_search must mean no web search anywhere, or a weakened agent keeps searching
+    # through company_research / stakeholder_context and the evals can't see the difference.
+    ts, _ = tools(tmp_path, disabled_tools="web_search")
+    assert not {"web_search", "company_research", "stakeholder_context"} & set(ts)
+    assert "fetch_page" in ts and "read_document" in ts
