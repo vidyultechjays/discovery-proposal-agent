@@ -103,30 +103,35 @@ def test_cli_empty_bundle_exits_2(tmp_path):
     assert "no supported documents" in p.stderr and "Traceback" not in p.stderr
 
 
-def test_first_research_turn_is_not_forced_through_the_gateway(settings):
-    # Week 3: forcing turn 1 with tool_choice="required" made subAPI reject a no-tool reply as a 502, three times
-    # in a row: 11 of 114 baseline runs crashed that way. The agent now asks for research itself instead.
+def test_first_research_turn_requires_a_tool_call(settings):
+    # live bug: the model sometimes answered {"findings": []} on turn 1 without researching at all
     llm = FakeLLM([KNOWN, UNKNOWN, tool_call("list_documents", {}), FINDINGS, OPTIONS, PROPOSAL])
     run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     research = [c for c in llm.calls if c["step"] == "research"]
-    assert all(c["tool_choice"] is None for c in research)
+    assert research[0]["tool_choice"] == "required"
+    assert research[1]["tool_choice"] is None
 
 
-def test_turn_one_without_research_is_asked_once_to_research(settings):
+def test_rejected_forced_call_falls_back_to_asking_instead_of_crashing(settings):
+    # Week 3: through subAPI a forced turn with no tool call is a 502; after three tries the run crashed (11 of 114
+    # baseline runs). Dropping the forced call instead made the model skip research far more often (7 of 38 runs),
+    # so the forced call stays and only a rejected one falls back to asking.
+    from discovery.llm import ModelError
     from discovery.pipeline import RESEARCH_FIRST
-    llm = FakeLLM([KNOWN, UNKNOWN, ChatResult(content='{"findings": []}'), tool_call("list_documents", {}),
-                   FINDINGS, OPTIONS, PROPOSAL])
+    llm = FakeLLM([KNOWN, UNKNOWN, ModelError("research: the model returned malformed output 3 times (502)"),
+                   tool_call("list_documents", {}), FINDINGS, OPTIONS, PROPOSAL])
     result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
     research = [c for c in llm.calls if c["step"] == "research"]
+    assert research[0]["tool_choice"] == "required" and research[1]["tool_choice"] is None
     assert research[1]["messages"][-1] == {"role": "user", "content": RESEARCH_FIRST}
-    assert len(research) == 3 and result.brief.findings  # it researched, then gave its findings
+    assert result.brief.findings
 
 
-def test_a_second_refusal_to_research_is_accepted_not_looped(settings):
-    llm = FakeLLM([KNOWN, UNKNOWN, ChatResult(content='{"findings": []}'), ChatResult(content='{"findings": []}'),
-                   OPTIONS, PROPOSAL])
-    result = run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
-    assert len([c for c in llm.calls if c["step"] == "research"]) == 2 and result.brief.findings == []
+def test_endpoint_down_on_turn_1_still_stops_the_run(settings):
+    from discovery.llm import ModelUnavailable
+    llm = FakeLLM([KNOWN, UNKNOWN, ModelUnavailable("model endpoint unavailable")])
+    with pytest.raises(ModelUnavailable):
+        run_engagement(FIXTURE, settings, llm=llm, auto_approve=True)
 
 
 # --- week 2: loop detection ------------------------------------------------------------

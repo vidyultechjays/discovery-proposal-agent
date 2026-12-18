@@ -29,7 +29,7 @@ from discovery.budget import Budget, BudgetedLLM, BudgetExceeded
 from discovery.config import Settings
 from discovery.context import check_bundle_size, estimate_tokens, trim_tool_results
 from discovery.documents import Bundle, load_bundle, load_bundles
-from discovery.llm import LLMClient
+from discovery.llm import LLMClient, ModelError
 from discovery.raw_loop import FINAL_ASK, PROMPT as RESEARCH_PROMPT, _context, _parse_findings, to_findings
 from discovery.review import MAX_REJECT_ROUNDS, ReviewDecision, apply_decision, review_label
 from discovery.schemas import Proposal
@@ -74,13 +74,12 @@ class ResearchState(TypedDict, total=False):
     notes: list[str]
     seen: dict[str, int]  # "tool:args" -> the turn it first ran
     repeats: int
-    ask_again: bool  # turn 1 answered without researching: ask once more before accepting it
 
 
 STOPPED_EARLY = "not reviewed: stopped early"
 LOOP_MSG = "ERROR: {name}: you already ran this exact call on turn {turn}. Use that result, or try a different call."
 MAX_REPEATS = 3
-RESEARCH_FIRST = ("You answered without researching. Call at least one tool first (search the web, or read the "
+RESEARCH_FIRST = ("Research before you answer. Call at least one tool first (search the web, or read the "
                   "client's documents) and base your findings on what it returns.")
 
 
@@ -133,20 +132,23 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
 
     def agent(s: ResearchState) -> ResearchState:
         messages = fit(s["messages"])
-        # No tool_choice="required" on turn 1: through subAPI, a reply with no tool call then fails as a 502 and
-        # every retry asks the same question, so the run crashed (11 of 114 baseline runs). We ask again ourselves.
-        r = llm.chat(messages, step="research", tools=defs)
-        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls, "messages": messages,
-                              "ask_again": False}
+        if s["steps"] == 0:
+            # Turn 1 must call a tool: otherwise the model often "finishes" with no research at all. Through
+            # subAPI, a forced turn the model answers without a call fails as a 502, three times, and the run used
+            # to crash (11 of 114 baseline runs). Then we ask once without forcing, rather than lose the run.
+            try:
+                r = llm.chat(messages, step="research", tools=defs, tool_choice="required")
+            except ModelError:
+                tracer.event("research", "nudge", reason="forced tool call rejected: asking without forcing")
+                messages = messages + [{"role": "user", "content": RESEARCH_FIRST}]
+                r = llm.chat(messages, step="research", tools=defs)
+        else:
+            r = llm.chat(messages, step="research", tools=defs)
+        out: ResearchState = {"steps": s["steps"] + 1, "pending": r.tool_calls, "messages": messages}
         if r.tool_calls:
             out["messages"] = messages + [{"role": "assistant", "content": r.content, "tool_calls": [
                 {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"]}}
                 for c in r.tool_calls]}]
-        elif s["steps"] == 0:  # answered on turn 1 without looking anything up
-            tracer.event("research", "nudge", reason="no research on turn 1: asked again")
-            out["messages"] = messages + [{"role": "assistant", "content": r.content or ""},
-                                          {"role": "user", "content": RESEARCH_FIRST}]
-            out["ask_again"] = True
         else:
             out["raw"] = _parse_findings(r.content)
             if out["raw"] is None:  # prose instead of JSON: ask once more, in json mode
@@ -191,8 +193,6 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
     def after_agent(s: ResearchState) -> str:
         if s.get("pending"):
             return "tools"
-        if s.get("ask_again"):
-            return "agent"
         return END if s.get("raw") is not None else "finalize"
 
     def in_reserve() -> bool:
@@ -208,7 +208,7 @@ def build_research_graph(llm, tools: dict[str, ToolSpec], tracer: Tracer, max_st
     g.add_node("tools", counter.wrap(run_tools))
     g.add_node("finalize", counter.wrap(finalize))
     g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", after_agent, ["agent", "tools", "finalize", END])
+    g.add_conditional_edges("agent", after_agent, ["tools", "finalize", END])
     g.add_conditional_edges("tools", after_tools, ["agent", "finalize"])
     g.add_edge("finalize", END)
     return g.compile(checkpointer=False)  # research restarts whole on resume; it keeps no saved state

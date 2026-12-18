@@ -123,4 +123,7 @@ class FakeLLM:
                            "json_mode": json_mode, "model": model, "tool_choice": tool_choice})
         if not self.script:
             raise AssertionError(f"FakeLLM script exhausted at step {step}")
-        return self.script.pop(0)
+        item = self.script.pop(0)
+        if isinstance(item, Exception):  # scripted failure, e.g. a ModelError from the endpoint
+            raise item
+        return item
