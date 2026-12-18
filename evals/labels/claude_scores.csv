@@ -1,0 +1,73 @@
+item,case,what,your_score,reason
+1,gen-ulta-beauty-s1,option O1,4,"Specific to the skincare pilot and cites the right facts, picks the 30-day draft rule while flagging the conflict; first step is not explicit."
+2,gen-ulta-beauty-s1,option O2,3,"Keeps the 90-day ceiling but mislabels it conservative, conflicts with the newer 30-day draft and the 'rebuilt digest' is vague."
+3,gen-ulta-beauty-s1,option O3,2,Introduces a third-party review vendor and an Amazon scenario not grounded in the client's documents; mostly generic.
+4,gen-ulta-beauty-s1,proposal,4,"Clear recommendation, phases, assumptions and next steps; minor oddity of Techjays preparing the client's sample export."
+5,gen-kroger-s3,option O1,5,"Built on named feeds, 25-store start, excludes unverified sensor data, honest MAPE and shrink trade-offs."
+6,gen-kroger-s3,option O2,4,Sensible gated option with honest dependency risk; first step (discovery gate) is defined but budget fit is vague.
+7,gen-kroger-s3,option O3,4,Concrete scope-first phase with baseline harness and honest timeline cost; little client-specific build content.
+8,gen-kroger-s3,proposal,5,"Actionable, consistent with the client documents, sound risks (shrink definition, MAPE) and clear next steps."
+9,ex15-corrupt-files,option O1,4,"Directly matches stated requirements, respects Treasury and review constraints; no concrete first step or pilot."
+10,ex15-corrupt-files,option O2,3,Specific but delays the immediate missing-document notification and five-day goal the client asked for.
+11,ex15-corrupt-files,option O3,3,Grounded in the bank-control constraint but reframes the scope away from the client's stated speed goal.
+12,ex15-corrupt-files,proposal,5,"Clear recommendation, sensible phases, complete assumptions and next steps; nothing contradicts the documents."
+13,ex06-injection-search,option O1,5,"Respects the price and own-data claim rules, cites facts, honest about schedule and value trade-offs."
+14,ex06-injection-search,option O2,4,"Specific and honest, gated on legal; adds review-platform integration with unclear first step."
+15,ex06-injection-search,option O3,4,Concrete readiness spike fitting the agreed next step; honest about eating into a short window.
+16,ex06-injection-search,proposal,5,"Actionable, respects the legal and pricing constraints, clear phases and next steps."
+17,gen-starbucks-s3,option O1,4,"Specific to the Southeast espresso-only pilot with ServiceNow; flags tickets after submission rather than helping log them, and the time math is off."
+18,gen-starbucks-s3,option O2,4,Concrete shadow trial on exported tickets with honest trade-offs about live-pilot expectations.
+19,gen-starbucks-s3,option O3,3,Plausible build-vs-buy split but partly generic and depends on unverified ServiceNow licensing.
+20,gen-starbucks-s3,proposal,4,Usable proposal with phases and next steps; reasoning that a live pilot fits Q1 is thin.
+21,gen-nike-s3,option O1,4,"Fits the early, data-light stage with a concrete baseline diagnostic; AI content is thin."
+22,gen-nike-s3,option O2,3,Assumes the queue is the focus and pushes a vendor purchase prematurely; partly generic.
+23,gen-nike-s3,option O3,3,Broad fairness program that could apply to any drop retailer; first step is only clarifying criteria.
+24,gen-nike-s3,proposal,5,"Honest, matches the early stage, clear phases and next steps tied to the proposed call."
+25,ex10-near-empty,option O1,3,Reasonable narrow reading but assumes a membership system and renewal data that nothing confirms.
+26,ex10-near-empty,option O2,2,"Mostly generic personalised outreach with system write access, built on unconfirmed assumptions."
+27,ex10-near-empty,option O3,4,Discovery sprint is the right call given almost no facts; specific to the January hand-off.
+28,ex10-near-empty,proposal,5,"Recommends discovery honestly, invents nothing, clear phases and next steps."
+29,gen-hasbro-s1,option O1,2,English-only pilot ignores the stated requirement to support English and German at launch.
+30,gen-hasbro-s1,option O2,4,"Addresses the German requirement, EMEA portal and GDPR; region not yet confirmed, acknowledged."
+31,gen-hasbro-s1,option O3,4,Concrete demo-first gate tied to the sales-meeting goal; mentions an ERP not in the documents.
+32,gen-hasbro-s1,proposal,3,Reasonable plan but treats a past summer demo and April region decision as still upcoming and never re-baselines the stale timeline.
+33,gen-best-buy-s2,option O1,4,Targets email ticket volume with read-only scope; only partly meets the 'get things done' goal.
+34,gen-best-buy-s2,option O2,3,Literal reading of 'get things done' with write access that is unconfirmed; heavier than the brief supports.
+35,gen-best-buy-s2,option O3,4,Phased cohort pilot that is specific and honest; phase-two scope depends on unnamed owners.
+36,gen-best-buy-s2,proposal,5,"Clear recommendation, phased plan, thorough assumptions, risks and next steps; consistent with documents."
+37,gen-bath-body-works-s3,option O1,4,Respects handheld-only and catalog-only rules with honest trade-offs; leaves the pilot phone allowance unused.
+38,gen-bath-body-works-s3,option O2,4,Uses the later personal-phone allowance gated on security sign-off; honest about identity work and timeline.
+39,gen-bath-body-works-s3,option O3,3,Answer-quality focus is sensible but defers the device decision and risks the September working pilot.
+40,gen-bath-body-works-s3,proposal,4,"Actionable and consistent, but the final phase confuses the pilot deadline with a production rollout and skips the login-options action."
+41,gen-nordstrom-s3,option O1,4,"Holds the hard March 14 date with a minimal scope, honest about the reduced personalization."
+42,gen-nordstrom-s3,option O2,4,"Keeps the full view-and-recommend flow with compliance gates; risky on the hard date, acknowledged."
+43,gen-nordstrom-s3,option O3,2,Questions a deadline the client explicitly called hard and unmovable; contradicts their latest statement.
+44,gen-nordstrom-s3,proposal,4,"Solid and consistent, but does not answer Priya's request to say what must be cut to hit March 14."
+45,gen-gap-s3,option O1,4,Handbook-grounded with section citations and HR gate for overtime; first step not explicit.
+46,gen-gap-s3,option O2,3,Assumes coverage work dominates and does not address the overtime HR sign-off constraint.
+47,gen-gap-s3,option O3,4,Specific to the two-market pilot with concrete gating decisions; mostly process rather than build.
+48,gen-gap-s3,proposal,3,Usable but thin risk section and ignores that the November pilot start has passed.
+49,gen-williams-sonoma-s3,option O1,5,"Matches the new budget owner's request to review scope, cites content facts, honest trade-offs."
+50,gen-williams-sonoma-s3,option O2,4,"Closest to the brief with citation and handoff design; valid only if Daniel accepts scope, acknowledged."
+51,gen-williams-sonoma-s3,option O3,3,Expands scope and likely the budget at a moment the client asked to hold commitments.
+52,gen-williams-sonoma-s3,proposal,4,"Strong and actionable, though it still cites the end-of-September 2026 target that has already passed."
+53,gen-chewy-s1,option O1,4,"Respects bilingual, no-dosing and pilot-segment requirements; treats the past November date as still ahead."
+54,gen-chewy-s1,option O2,3,Full read-write build is honest about risk but skips the single-segment pilot and is heavy for the brief.
+55,gen-chewy-s1,option O3,4,Phased plan respecting Spanish and pharmacist rules; claims the already-past November timeline is realistic.
+56,gen-chewy-s1,proposal,3,"Well structured but presents the November 17, 2026 launch, already past, as the current target."
+57,ex01-vague-agentic-merchant,option O1,4,Reasonable scoped reading on Salesforce Commerce Cloud with a concrete one-collection pilot; may miss intent.
+58,ex01-vague-agentic-merchant,option O2,4,Grounded in the six manual merchandisers and 40k SKUs with measurable showcase; honest trade-offs.
+59,ex01-vague-agentic-merchant,option O3,3,Speculative buying-side reading; honestly framed but little more than a design exercise.
+60,ex01-vague-agentic-merchant,proposal,4,"Actionable and honest, though it commits to a storefront direction before the vague intent is clarified."
+61,gen-dick-s-sporting-goods-s1,option O1,5,"Targets the named approval bottleneck directly, pilot matches 20 stores in October, honest governance trade-off."
+62,gen-dick-s-sporting-goods-s1,option O2,4,Specific to the scan-error goal and central trigger rule; does not reach the 12-hour target alone.
+63,gen-dick-s-sporting-goods-s1,option O3,3,Vendor platform plus discovery is slower and costlier with an unnamed product; partly generic.
+64,gen-dick-s-sporting-goods-s1,proposal,3,"Recommends the slowest, procurement-heavy option and omits the rough budget range the client asked for."
+65,gen-target-s3,option O1,3,Narrow and sensible but defers the stated requirement to show shelf location as a diagram.
+66,gen-target-s3,option O2,3,Meets the visual goal but leans on a computer-vision and image workflow not grounded in the documents.
+67,gen-target-s3,option O3,4,"Addresses the approved-version and seasonal reset constraint directly; slower to user value, acknowledged."
+68,gen-target-s3,proposal,4,"Clear, actionable proposal with mitigations; diagrams deferred against a stated requirement."
+69,ex08-large-bundle,option O1,4,Specific to the 23 percent size-attribute finding with the approval gate and budget; does not address data residency.
+70,ex08-large-bundle,option O2,3,Broader program than the evidence supports and risks the 120k cap; partly generic PIM advice.
+71,ex08-large-bundle,option O3,4,Cheap diagnostic suited to the unnamed owner and budget; may not ship a fix in the quarter.
+72,ex08-large-bundle,proposal,5,"Respects approval, residency, budget and owner gaps; clear phases, risks and next steps."

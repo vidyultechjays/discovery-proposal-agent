@@ -1,0 +1,73 @@
+item,judge_score,judge_reason
+1,4,"Specific to the client, citing relevant Known ids, with a concrete narrow skincare pilot and honest trade-offs, but it rests on the unconfirmed 30-day limit and delivery method, and the batch feed is assumed rather than established."
+2,4,"Grounded in the 90-day meeting-note limit, the reviewer identifier exclusion and the audit log, with honest trade-offs, but it has no concrete first step or pilot plan, and it leaves out the digest timing and the pilot scope."
+3,3,"Plausible and honest about vendor dependency, but it leans on a generic Amazon example and an unconfirmed vendor assumption, and it does not address the retention conflict, the audit log or the pilot timeline."
+4,3,
+5,4,"Specific to the client, built on named feeds (K5, K6), 25-store start and dashboard/6 AM constraints, with honest trade-offs on MAPE and shrink definition, but cites L-ids not in Known and the first step is only implied (sample data arrival)."
+6,4,"Honestly gated on unconfirmed sensor data (K7, K17, K18) with a fallback to O1 and clear budget/timeline risks, but it lacks a concrete first step beyond the discovery gate and the weather feed treatment is thin."
+7,4,"Directly addresses the store count conflict, baseline and ownership gaps with candid timeline and budget trade-offs, but it does not firmly settle whether the 2027-02-01 date holds and it cites K2/K14 without choosing between them."
+8,3,
+9,5,"Built on cited client facts (K2, K3, K5, K6, K7, K11-K14, K9, K16), directly targets the missing-document bottleneck, respects the Treasury constraint, and gives honest trade-offs on extraction accuracy, undefined expiry rules and the unnamed ERP."
+10,4,"Specific and honest that the five-day target is unlikely in phase one, but it leans on assumed document standardization and never names a concrete first pilot step."
+11,3,"It fits the bank-verification constraint (K9, K16) but reframes the client's main pain point (missing documents, retyping) into a governance workstream, so the first step is unclear and the supplier-facing benefit is slow."
+12,4,
+13,5,"Specific to this client, cites K1, K2, K3, K10, K11, names a narrow cookware pilot with live stock and checkout price calls, honest trade-offs tied to open questions and the tight schedule."
+14,4,"Grounded in K5 and K11 with honest legal and data-protection trade-offs, but its first step is less concrete and it depends on an unresolved legal classification."
+15,4,"Well tied to K6, K7 and K8 with a concrete document list, but the spike is not sized and it risks eating the short window."
+16,4,
+17,4,"Specific to this client and built on K1, K2, K6, K12, K14, K15 and K16 with honest trade-offs, but it rests on an undocumented Nov 5 Southeast approval and gives no concrete first step beyond confirming that."
+18,4,"Concrete shadow trial on an espresso ticket export with honest trade-offs, but it does not meet the client's stated wish for a live pilot with ServiceNow integration as a must-have and depends on the pending legal sign-off."
+19,3,"Sensible, but it is partly generic: it depends on unchecked ServiceNow licensing, does not name a concrete first pilot step, and does not clearly address the espresso-only, English-only scope."
+20,4,
+21,5,"Built on cited facts (K1, K3, K4, K8), names a concrete first step (baseline across recent drops), and gives honest trade-offs including dependence on the client pulling metrics."
+22,3,"Concrete first step, but it assumes the queue is the main focus and a recurring problem, and it cites a vendor price not drawn from client facts, so it is partly speculative."
+23,3,"Sensible and honestly caveated, but it rests on an assumption about leadership's priorities that the documents don't support, and the first step is clarification rather than a pilot."
+24,4,
+25,4,"Concrete narrow pilot with staff approval, cites K1/K2 and honest trade-offs including the U7 assumption, but relies on renewal dates and stages in the membership system that are not confirmed to exist."
+26,3,"Plausible but assumes the client wants the agent to write to records and that the membership system is the source of truth, cites only K1, and gives no concrete first step or pilot."
+27,4,"Fits the thin facts and the January timing (K2) with clear deliverables and honest trade-offs, but the sprint has no stated duration and it cites no K1 fact."
+28,4,
+29,4,"Specific, cites K1, K2, K5-K8 and has a concrete 12-week US pilot with honest trade-offs, but it ignores the English and German launch requirement (K18) and the Europe-first direction."
+30,4,"Grounded in K14-K18 with honest trade-offs and a clear Germany/UK pilot, but it does not address the summer demo (K20) and the budget gap (K21), and it relies on unconfirmed region and portal details."
+31,4,"Specific demo-first first step tied to K20, K13 and K21 with honest trade-offs, but the English-only demo sits awkwardly with K18 (English and German at launch) and the demo date and scope are unresolved."
+32,3,
+33,4,"Specific read-only email deflection grounded in K5, K6 and K7, with honest trade-offs, but it gives no concrete pilot or first step and only partly meets the 'get things done' goal (K2)."
+34,3,"Coherent and honest about cost, security review and PCI, but it assumes write actions at launch, which the client has not confirmed, and it offers no concrete first step."
+35,5,"Grounded in K3, K4, K7, K8 and K11, names a concrete pilot cohort of English-speaking sellers, and gives honest trade-offs that tie phase two to the ticket data and the unidentified decision makers."
+36,3,
+37,4,"Specific and grounded in K1, K2, K3, K6 and K11, with honest trade-offs, but it sidelines Dana's later personal-phone allowance (K8) and has no concrete pilot first step such as a named store set."
+38,4,"Built on K8, K9, K10, K12 and K14 with honest dependencies on security sign-off and login, but it assumes a work profile or MAM that no document mentions and does not address the pilot-only scope of personal phones."
+39,3,"It cites real facts (K3, K6, K11), but it defers device and login decisions and is a slow path to a working shop-floor assistant, so it is partly generic and misses the September expectation."
+40,3,
+41,4,"Specific to the client's facts (K3, K9, K17, K18), names a concrete reduced pilot scope and gives honest trade-offs including the API and personalization risks, but it cites an unclear L2 and doesn't address accessibility or PII constraints (K8, K12-K14) for the pilot."
+42,3,"It cites real client constraints (K8, K12-K14, K18) and is honest about the schedule risk, but it tries to deliver the full view-and-recommend flow plus audit and consent gates by a hard date without cutting anything, so its scope is not credible and the first step is vague."
+43,2,"It spends time on discovery and questions a date the client called hard and immovable (K18), so it largely ignores a stated constraint and leaves little build time."
+44,3,
+45,4,"Specific to this client, citing K4, K5, K12, K15 with a concrete HR-gated overtime flow and honest trade-offs, but it leans on unverified patterns (L3, L4, L6) and does not address the November timeline or channel."
+46,3,"Honest trade-offs, but it rests on an unconfirmed assumption that coverage work dominates manager time, and it adds privacy and data risk without a clear first step."
+47,4,"Grounded in K1, K2, K3, K8, K9, K17, K18 and it handles the channel and ownership risks, but it gates the build on client decisions that could delay the November start and it gives no concrete first build step."
+48,4,
+49,5,"Built on cited facts (K3, K9, K10, K17, K18, K20), names a concrete first step (stale-content inventory and handle-time baseline), respects Daniel's hold on scope, and gives honest trade-offs including the likely delay and unestimated capacity for Garrett's team."
+50,4,"Specific to the kickoff brief and cites relevant Known ids, with honest trade-offs, but it assumes Daniel accepts the old scope even though K17 and K18 say the pilot plan should be held, and the first step is not concrete."
+51,3,"Addresses the knowledge-rot risk and cites K11, K14, K19, but it expands scope while email is undecided and Daniel has asked to review scope first, and it likely exceeds the $180,000 budget."
+52,4,
+53,4,"Specific, cites relevant Known ids, names a concrete pilot and honest trade-offs, but leans on the November 17 target without noting it has already passed."
+54,4,"Well grounded in client facts with candid trade-offs and dependencies, and it correctly notes the November 17 date has passed, but it offers no concrete pilot first step and runs against the client's pilot-first goal (K8)."
+55,4,"Fits the client's pilot-first and bilingual goals and names its dependencies and trade-offs, but claims the November timeline stays realistic even though that date has passed."
+56,3,
+57,4,"Specific to Columbia with a concrete pilot on one seasonal collection and honest trade-offs, but it cites L-ids and rests on an interpretation of 'storefront' that is not confirmed."
+58,5,"Grounded in K8, K9, K3, K4 and K10, with a concrete demo on a catalog subset, a measurable success metric, and honest trade-offs including change management and weak fit to the storefront ask."
+59,4,"Honestly flags the unconfirmed 'buying side' meaning and the lack of budget, team and sponsor, and proposes a design plus limited prototype, but it is built on thin facts (K6, K11, K12) and its first step is less concrete."
+60,4,
+61,4,"Targets the main delay (K8) with specific pilot and honest trade-offs, but cites L5 and leaves the policy sign-off owner unresolved, and its 'lowest integration effort' claim is not yet verified."
+62,4,"Grounded in K4, K5 and K10 with a concrete blind re-scan step and honest trade-offs, but it does not address the 12-hour target well and depends on an unconfirmed override of the central rule."
+63,3,"Honest about timing, cost and vendor-fit risks, but it is a generic platform approach with no named product, a vague first step, and an October start that conflicts with a discovery phase; it also leans on unverified vendor claims."
+64,3,
+65,4,"Specific to the client: it builds on K1, K2, K4, K6 and K7 and names a concrete narrow first step with the five-second test on the in-scope handheld, but it defers the K6 diagram requirement and does not address K5 seasonal-reset versioning directly beyond the dependency on U3 and U10."
+66,3,"It matches the K6 visual goal and gives honest trade-offs, but it rests on an unconfirmed image source and a computer-vision skill set, and its first step is unclear."
+67,4,"It is well grounded in K4 and K5 and is honest that it delays the K1 value, but it adds a second phase and does not name a concrete first pilot step or address the K2 and K3 constraints."
+68,4,
+69,5,"Specific to the client: cites K1, K2, K3 and K5, gives a concrete first step (root-cause confirmation), and states honest trade-offs tied to the open questions."
+70,4,"Grounded in K1, K3, K4, K5 and K6 with honest trade-offs on schema, vendor review and the unnamed owner, but it is broader than the evidence supports and has no concrete first step."
+71,4,"Specific and honest about the diagnostic-first path and its trade-offs, but it does not address the K1 merchandiser gate or K4 residency, and it may not deliver a shippable fix within the quarter."
+72,4,
